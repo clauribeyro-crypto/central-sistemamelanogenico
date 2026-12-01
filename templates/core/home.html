@@ -334,8 +334,8 @@
                             </thead>
                             <tbody>
                                 {% for l in grupo.leads %}
-                                    <tr{% if l.historico.data_hora.date == hoje %} style="background:#6366f111;"{% endif %}>
-                                        <td>{{ l.historico.data_hora|date:"d/m/Y H:i" }}{% if l.historico.data_hora.date == hoje %} <span class="badge">Hoje</span>{% endif %}</td>
+                                    <tr{% if l.hoje %} style="background:#6366f111;"{% endif %}>
+                                        <td>{{ l.historico.data_hora|date:"d/m/Y H:i" }}{% if l.hoje %} <span class="badge">Hoje</span>{% endif %}</td>
                                         <td><a href="{% url 'leads:detalhe' l.lead.pk %}">{{ l.lead.nome }}</a></td>
                                         <td>
                                             {% if l.lead.paciente %}

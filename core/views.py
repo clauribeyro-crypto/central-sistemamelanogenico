@@ -50,6 +50,11 @@ def _leads_agendados_no_mes(org, ano, mes, pessoa):
     em fazer a mentoria, não paciente da clínica) nem entram na lista — não
     são da mesma natureza de um agendamento de consulta e nunca geram
     comissão de agendamento.
+
+    "Pago" só considera consulta de diagnóstico (tipo_consulta com
+    conta_para_fechamento=True) — a comissão da SDR é só por agendamento de
+    consulta de diagnóstico, não por qualquer outro tipo de consulta que o
+    lead acabe tendo vinculada.
     """
     historico = (
         HistoricoLead.objects.filter(
@@ -65,9 +70,9 @@ def _leads_agendados_no_mes(org, ano, mes, pessoa):
         if h.lead_id in vistos:
             continue
         vistos.add(h.lead_id)
-        consultas_ativas = h.lead.consultas.exclude(
-            status=Consulta.Status.CANCELADA
-        ).exclude(reagendamentos__isnull=False)
+        consultas_ativas = h.lead.consultas.filter(
+            tipo_consulta__conta_para_fechamento=True
+        ).exclude(status=Consulta.Status.CANCELADA).exclude(reagendamentos__isnull=False)
         pago = False
         for consulta in consultas_ativas:
             pagamento = consulta.pagamento_vinculado()
@@ -321,6 +326,14 @@ def home(request):
             ).order_by("first_name", "username"):
                 linhas_pessoa = _leads_agendados_no_mes(org, hoje.year, hoje.month, pessoa)
                 if linhas_pessoa:
+                    # .date() direto no datetime (aware, em UTC) compararia
+                    # errado perto da virada do dia — São Paulo é UTC-3, então
+                    # nas primeiras horas do dia em UTC ainda é "ontem" aqui.
+                    # timezone.localtime() converte pro fuso certo antes de
+                    # pegar a data, pra "hoje" bater com o que a pessoa vê no
+                    # relógio dela.
+                    for l in linhas_pessoa:
+                        l["hoje"] = timezone.localtime(l["historico"].data_hora).date() == hoje
                     detalhe_agendamentos_por_pessoa.append({
                         "pessoa": pessoa,
                         "leads": linhas_pessoa,
@@ -329,7 +342,7 @@ def home(request):
                         # Pra conferir rápido contra o extrato/maquininha do dia,
                         # sem precisar abrir a lista do mês inteiro e procurar
                         # a mão a data de hoje entre todos os leads.
-                        "total_hoje": sum(1 for l in linhas_pessoa if l["historico"].data_hora.date() == hoje),
+                        "total_hoje": sum(1 for l in linhas_pessoa if l["hoje"]),
                     })
             contexto["meta_mes"]["detalhe_agendamentos_por_pessoa"] = detalhe_agendamentos_por_pessoa
 

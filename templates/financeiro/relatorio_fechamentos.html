@@ -95,6 +95,53 @@
         {% endif %}
     </div>
 
+    {% if detalhe_agendamentos_por_pessoa %}
+        <div class="card no-print">
+            <h2>Comissão por agendamento (consulta de diagnóstico)</h2>
+            <p style="font-size:.85rem; color:var(--text-muted);">
+                Conta só agendamento de consulta de diagnóstico que realmente gerou pagamento — não qualquer
+                agendamento nem qualquer tipo de consulta. É esse número que define a comissão de cada uma no
+                mês filtrado acima.
+            </p>
+            {% for grupo in detalhe_agendamentos_por_pessoa %}
+                <details style="margin-top:.5rem;">
+                    <summary style="cursor:pointer; font-size:.9rem;">
+                        {{ grupo.pessoa }} — {{ grupo.total_pagos }} consulta{{ grupo.total_pagos|pluralize }} de diagnóstico paga{{ grupo.total_pagos|pluralize }}
+                        × R$ {{ grupo.pessoa.comissao_por_agendamento|floatformat:2 }} = <strong>R$ {{ grupo.comissao_total|floatformat:2 }}</strong>
+                        ({{ grupo.total }} agendada{{ grupo.total|pluralize }} no total, incluindo sem pagamento)
+                    </summary>
+                    <table style="margin-top:.5rem;">
+                        <thead>
+                            <tr><th>Agendado em</th><th>Lead</th><th>Paciente vinculada</th><th>Status</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for l in grupo.leads %}
+                                <tr>
+                                    <td>{{ l.historico.data_hora|date:"d/m/Y H:i" }}</td>
+                                    <td><a href="{% url 'leads:detalhe' l.lead.pk %}">{{ l.lead.nome }}</a></td>
+                                    <td>
+                                        {% if l.lead.paciente %}
+                                            <a href="{% url 'pacientes:ficha' l.lead.paciente_id %}">{{ l.lead.paciente }}</a>
+                                        {% else %}
+                                            <span style="color:var(--text-muted);">—</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if l.pago %}
+                                            <span class="badge">✓ Pago</span>
+                                        {% else %}
+                                            <span class="badge badge-neutro">Sem pagamento</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </details>
+            {% endfor %}
+        </div>
+    {% endif %}
+
     <div class="card">
         <h2>Consultas cobradas no mês ({{ qtd_consultas }})</h2>
         {% if consultas %}

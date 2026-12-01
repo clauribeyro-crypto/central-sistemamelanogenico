@@ -11,6 +11,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from agenda.models import Consulta
+from contas.models import Usuario
 from contas.utils import modulo_ativo_obrigatorio, organizacao_do_usuario, usuario_e_administrador
 from core.models import totais_mentoria_no_periodo, totais_vendas_kit_mentora_no_periodo
 from programas.models import Acompanhamento
@@ -566,6 +567,31 @@ def relatorio_fechamentos(request):
         "usuario_e_administrador": usuario_e_administrador(request),
         **totais_fechamentos_mes(org, ano, mes),
     }
+
+    if usuario_e_administrador(request):
+        # Import local pra evitar import circular (core.views já importa
+        # várias funções deste módulo) — conferência da comissão da SDR por
+        # agendamento de consulta de diagnóstico, pro mês/ano filtrado acima
+        # (diferente do card equivalente na home, que é sempre do mês atual
+        # e por isso não serve pra conferir um mês já fechado).
+        from core.views import _leads_agendados_no_mes
+
+        detalhe_agendamentos_por_pessoa = []
+        for pessoa in Usuario.objects.filter(
+            organizacao=org, papel=Usuario.Papel.COMERCIAL, is_active=True
+        ).order_by("first_name", "username"):
+            linhas_pessoa = _leads_agendados_no_mes(org, ano, mes, pessoa)
+            if linhas_pessoa:
+                total_pagos = sum(1 for l in linhas_pessoa if l["pago"])
+                detalhe_agendamentos_por_pessoa.append({
+                    "pessoa": pessoa,
+                    "leads": linhas_pessoa,
+                    "total": len(linhas_pessoa),
+                    "total_pagos": total_pagos,
+                    "comissao_total": total_pagos * pessoa.comissao_por_agendamento,
+                })
+        contexto["detalhe_agendamentos_por_pessoa"] = detalhe_agendamentos_por_pessoa
+
     return render(request, "financeiro/relatorio_fechamentos.html", contexto)
 
 
