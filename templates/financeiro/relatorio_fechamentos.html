@@ -104,18 +104,20 @@
                 mês filtrado acima.
             </p>
             {% for grupo in detalhe_agendamentos_por_pessoa %}
-                <details style="margin-top:.5rem;">
+                <details style="margin-top:.5rem;" open>
                     <summary style="cursor:pointer; font-size:.9rem;">
                         {{ grupo.pessoa }} — {{ grupo.total_pagos }} consulta{{ grupo.total_pagos|pluralize }} de diagnóstico paga{{ grupo.total_pagos|pluralize }}
                         × R$ {{ grupo.pessoa.comissao_por_agendamento|floatformat:2 }} = <strong>R$ {{ grupo.comissao_total|floatformat:2 }}</strong>
-                        ({{ grupo.total }} agendada{{ grupo.total|pluralize }} no total, incluindo sem pagamento)
                     </summary>
+                    <p style="font-size:.78rem; color:var(--text-muted); margin:.4rem 0;">
+                        Só as que realmente pagaram — confira nome a nome embaixo que é essa lista que entra na conta da comissão.
+                    </p>
                     <table style="margin-top:.5rem;">
                         <thead>
-                            <tr><th>Agendado em</th><th>Lead</th><th>Paciente vinculada</th><th>Status</th></tr>
+                            <tr><th>Agendado em</th><th>Lead</th><th>Paciente vinculada</th></tr>
                         </thead>
                         <tbody>
-                            {% for l in grupo.leads %}
+                            {% for l in grupo.leads_pagos %}
                                 <tr>
                                     <td>{{ l.historico.data_hora|date:"d/m/Y H:i" }}</td>
                                     <td><a href="{% url 'leads:detalhe' l.lead.pk %}">{{ l.lead.nome }}</a></td>
@@ -126,17 +128,39 @@
                                             <span style="color:var(--text-muted);">—</span>
                                         {% endif %}
                                     </td>
-                                    <td>
-                                        {% if l.pago %}
-                                            <span class="badge">✓ Pago</span>
-                                        {% else %}
-                                            <span class="badge badge-neutro">Sem pagamento</span>
-                                        {% endif %}
-                                    </td>
                                 </tr>
                             {% endfor %}
                         </tbody>
                     </table>
+                    {% if grupo.total > grupo.total_pagos %}
+                        <details style="margin-top:.6rem;">
+                            <summary style="cursor:pointer; font-size:.82rem; color:var(--text-muted);">
+                                Ver também as {{ grupo.total_sem_pagamento }} agendadas sem pagamento (não entram na comissão)
+                            </summary>
+                            <table style="margin-top:.5rem;">
+                                <thead>
+                                    <tr><th>Agendado em</th><th>Lead</th><th>Paciente vinculada</th></tr>
+                                </thead>
+                                <tbody>
+                                    {% for l in grupo.leads %}
+                                        {% if not l.pago %}
+                                            <tr>
+                                                <td>{{ l.historico.data_hora|date:"d/m/Y H:i" }}</td>
+                                                <td><a href="{% url 'leads:detalhe' l.lead.pk %}">{{ l.lead.nome }}</a></td>
+                                                <td>
+                                                    {% if l.lead.paciente %}
+                                                        <a href="{% url 'pacientes:ficha' l.lead.paciente_id %}">{{ l.lead.paciente }}</a>
+                                                    {% else %}
+                                                        <span style="color:var(--text-muted);">—</span>
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                        {% endif %}
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </details>
+                    {% endif %}
                 </details>
             {% endfor %}
         </div>

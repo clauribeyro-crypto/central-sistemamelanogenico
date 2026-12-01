@@ -582,12 +582,17 @@ def relatorio_fechamentos(request):
         ).order_by("first_name", "username"):
             linhas_pessoa = _leads_agendados_no_mes(org, ano, mes, pessoa)
             if linhas_pessoa:
-                total_pagos = sum(1 for l in linhas_pessoa if l["pago"])
+                leads_pagos = [l for l in linhas_pessoa if l["pago"]]
+                total_pagos = len(leads_pagos)
                 detalhe_agendamentos_por_pessoa.append({
                     "pessoa": pessoa,
                     "leads": linhas_pessoa,
+                    # Só quem pagou de verdade — é só essa lista que importa
+                    # pra conferir a comissão, sem misturar com quem não pagou.
+                    "leads_pagos": leads_pagos,
                     "total": len(linhas_pessoa),
                     "total_pagos": total_pagos,
+                    "total_sem_pagamento": len(linhas_pessoa) - total_pagos,
                     "comissao_total": total_pagos * pessoa.comissao_por_agendamento,
                 })
         contexto["detalhe_agendamentos_por_pessoa"] = detalhe_agendamentos_por_pessoa
