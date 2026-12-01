@@ -704,6 +704,17 @@ def relatorio_diario_sdr(request):
         dia_atual += datetime.timedelta(days=1)
     linhas.sort(key=lambda linha: (linha["data"], str(linha["pessoa"])), reverse=True)
 
+    # Quando o filtro já está num dia + pessoa específicos, dá pra listar os
+    # leads de verdade por trás do número de "Agendamentos" daquela célula —
+    # é o que permite clicar no número e ver quem são, pra conferir contra o
+    # extrato do banco (o número sozinho não diz quem é ninguém).
+    leads_agendados_detalhe = None
+    if dia is not None and pessoa_id:
+        leads_agendados_detalhe = list(
+            historico_qs.filter(tipo=HistoricoLead.Tipo.AGENDAMENTO)
+            .select_related("lead", "lead__paciente").order_by("data_hora")
+        )
+
     totais_colunas = [sum(l["valores"][i] for l in linhas) for i in range(len(COLUNAS))]
     total_contatados_geral = sum(l["total_contatados"] for l in linhas)
     total_agendamentos = sum(l["agendamentos"] for l in linhas)
@@ -731,6 +742,7 @@ def relatorio_diario_sdr(request):
         "anos": range(hoje.year - 3, hoje.year + 2),
         "dia": dia,
         "dias_do_mes": range(1, ultimo_dia_mes + 1),
+        "leads_agendados_detalhe": leads_agendados_detalhe,
     }
     return render(request, "leads/relatorio_diario_sdr.html", contexto)
 

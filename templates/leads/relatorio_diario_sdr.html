@@ -71,6 +71,41 @@
         </div>
     </div>
 
+    {% if leads_agendados_detalhe != None %}
+        <div class="card" style="background:#6366f111;">
+            <h2 style="margin-top:0;">
+                Agendamentos de
+                {% for pessoa in pessoas %}{% if pessoa.pk == pessoa_id %}{{ pessoa }}{% endif %}{% endfor %}
+                em {{ dia }}/{{ mes_nome }}/{{ ano|stringformat:'d' }} ({{ leads_agendados_detalhe|length }})
+            </h2>
+            {% if leads_agendados_detalhe %}
+                <table>
+                    <thead><tr><th>Hora</th><th>Lead</th><th>Paciente vinculada</th></tr></thead>
+                    <tbody>
+                    {% for h in leads_agendados_detalhe %}
+                        <tr>
+                            <td>{{ h.data_hora|date:"H:i" }}</td>
+                            <td><a href="{% url 'leads:detalhe' h.lead.pk %}">{{ h.lead.nome }}</a></td>
+                            <td>
+                                {% if h.lead.paciente %}
+                                    <a href="{% url 'pacientes:ficha' h.lead.paciente_id %}">{{ h.lead.paciente }}</a>
+                                {% else %}
+                                    <span style="color:var(--text-muted);">—</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+                <p style="font-size:.78rem; color:var(--text-muted); margin-top:.6rem;">
+                    Compara esses nomes/horários com o extrato do banco pra conferir se bate.
+                </p>
+            {% else %}
+                <p style="margin:0;">Nenhum agendamento dessa pessoa nesse dia.</p>
+            {% endif %}
+        </div>
+    {% endif %}
+
     <div class="card">
         <table>
             <thead>
@@ -93,7 +128,13 @@
                         {% for valor in linha.valores %}
                             <td>{{ valor }}</td>
                         {% endfor %}
-                        <td style="font-weight:600;">{{ linha.agendamentos }}</td>
+                        <td style="font-weight:600;">
+                            {% if linha.agendamentos %}
+                                <a href="?ano={{ ano }}&mes={{ mes }}&dia={{ linha.data.day }}&pessoa={{ linha.pessoa.pk }}">{{ linha.agendamentos }}</a>
+                            {% else %}
+                                0
+                            {% endif %}
+                        </td>
                     </tr>
                 {% empty %}
                     <tr><td colspan="{{ colunas|length|add:4 }}">Nenhuma atividade registrada no período.</td></tr>
