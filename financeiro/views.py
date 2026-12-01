@@ -17,7 +17,9 @@ from core.models import totais_mentoria_no_periodo, totais_vendas_kit_mentora_no
 from programas.models import Acompanhamento
 
 from .forms import BancoForm, CategoriaFinanceiraForm, LancamentoForm, PagamentoForm, ParcelaPrevistaForm, RecebimentoForm
-from .importador_extrato import extrair_creditos_colados, extrair_texto_pdf, parse_extrato, sugerir_categoria
+from .importador_extrato import (
+    extrair_creditos_colados, extrair_texto_pdf, nomes_compativeis, parse_extrato, sugerir_categoria,
+)
 from .models import Banco, CategoriaFinanceira, Lancamento, Pagamento, ParcelaPrevista, Recebimento
 
 SESSION_KEY_EXTRATO_PENDENTE = "extrato_importar_pendente"
@@ -1262,6 +1264,10 @@ def conciliar_extrato(request):
     que caiu na conta mas ainda não foi registrado em nenhuma paciente —
     um raio-x pra guiar o que falta lançar manualmente depois (em "Contas a
     receber" → "Gerenciar" → "Registrar recebimento", do jeito normal).
+    O casamento exige valor + data (±3 dias) + nome compatível — só valor e
+    data não bastam quando o mesmo valor (ex.: R$100,00) se repete várias
+    vezes na semana: sem checar o nome, duas pacientes diferentes acabam
+    casando uma com a outra só por coincidência.
     Repasse de maquininha (MT) só é listado à parte, sem tentar casar
     automaticamente — a data do repasse não é a da venda, então um "não
     achei" ali não quer dizer nada sozinho. Aceita o texto colado na mão OU
@@ -1318,9 +1324,16 @@ def conciliar_extrato(request):
                 for r in candidatos:
                     if r.pk in usados:
                         continue
-                    if r.valor == credito["valor"] and abs((r.data - credito["data"]).days) <= 3:
-                        encontrado = r
-                        break
+                    if r.valor != credito["valor"] or abs((r.data - credito["data"]).days) > 3:
+                        continue
+                    # Confere o nome também, não só valor+data — com valores
+                    # repetidos (ex.: muito R$100,00 na mesma semana), duas
+                    # pessoas diferentes acabavam casando uma com a outra só
+                    # por coincidência de valor/data.
+                    if not nomes_compativeis(credito["nome"], r.pagamento.paciente.nome):
+                        continue
+                    encontrado = r
+                    break
                 if encontrado:
                     usados.add(encontrado.pk)
                 linhas_pix.append({

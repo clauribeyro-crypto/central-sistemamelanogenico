@@ -139,6 +139,37 @@ def parse_extrato(nome_arquivo, conteudo):
     return parse_csv(conteudo)
 
 
+# --- Comparação de nomes (pra conciliar extrato) ---------------------------
+# Comparar só valor+data não basta — com valores comuns tipo R$100,00
+# repetidos várias vezes por semana, duas pessoas DIFERENTES com o mesmo
+# primeiro nome (ex.: duas "Julianas") acabam casando uma com a outra. Em vez
+# de exigir o nome idêntico (nunca bate: o extrato traz o nome completo do
+# Pix, o sistema só tem o nome que a paciente usa), ou só comparecer o
+# primeiro nome (deixa passar qualquer homônima), compara por PALAVRA: todo
+# sobrenome "significativo" do nome mais curto precisa aparecer no nome mais
+# longo. Resolve nome parcial (ex.: "Ariane Bunhola" bate com "Ariane de
+# Freitas Bunhola") sem deixar um nome bater só pelo primeiro nome sozinho.
+_PALAVRAS_IGNORADAS_NOME = {"de", "da", "do", "das", "dos", "e"}
+
+
+def _normalizar_nome(nome):
+    nome = _strip_acentos(nome).lower()
+    return re.sub(r"[^a-z0-9 ]", "", nome).strip()
+
+
+def _palavras_nome(nome):
+    return [p for p in _normalizar_nome(nome).split() if p not in _PALAVRAS_IGNORADAS_NOME and len(p) >= 2]
+
+
+def nomes_compativeis(nome_a, nome_b):
+    palavras_a, palavras_b = set(_palavras_nome(nome_a)), set(_palavras_nome(nome_b))
+    if not palavras_a or not palavras_b:
+        return False
+    menor, maior = (palavras_a, palavras_b) if len(palavras_a) <= len(palavras_b) else (palavras_b, palavras_a)
+    significativas = [p for p in menor if len(p) >= 3] or list(menor)
+    return all(p in maior for p in significativas)
+
+
 # --- Texto colado (extrato copiado de um PDF/internet banking) -------------
 # Formato específico do "HISTÓRICO DE MOVIMENTAÇÃO" do Sicoob (e parecido com
 # o de outros bancos): uma linha "DD/MM <TIPO> VALOR,00C" ou "...D" (crédito/
