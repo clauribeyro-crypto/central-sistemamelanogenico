@@ -19,7 +19,9 @@ from contas.utils import (
 from financeiro.models import Pagamento, Recebimento
 from financeiro.views import MESES
 from leads.models import HistoricoLead
-from programas.models import Acompanhamento, ConsultaPrevista, CustoAcompanhamento, FaseModulacao, FotoEvolucao
+from programas.models import (
+    Acompanhamento, ConsultaPrevista, CustoAcompanhamento, FaseModulacao, FotoEvolucao, KitPrevisto,
+)
 from prontuarios.forms import GravacaoConsultaForm
 from prontuarios.models import Anamnese, Documento
 
@@ -193,6 +195,41 @@ def lista(request):
         "pacientes": pacientes, "busca": busca, "form_rapido": form_rapido,
         "usuario_e_administrador": usuario_e_administrador(request),
     })
+
+
+@login_required
+@modulo_ativo_obrigatorio("modulo_programas_ativo", "Programas/Acompanhamento")
+def fechamentos_por_mes(request):
+    """
+    Pacientes que fecharam tratamento, agrupadas pelo mês em que o
+    acompanhamento começou — não por ordem alfabética (ver "lista" acima).
+    Pensada pro operacional de turma: acompanhar consulta e principalmente
+    envio de kit de cada uma, sem precisar abrir ficha por ficha nem
+    lembrar o nome de quem fechou em cada mês.
+    """
+    org = organizacao_do_usuario(request)
+    acompanhamentos = (
+        Acompanhamento.objects.filter(organizacao=org)
+        .exclude(status=Acompanhamento.Status.CANCELADO)
+        .select_related("paciente", "programa")
+        .prefetch_related("kits_previstos")
+        .order_by("data_inicio", "paciente__nome")
+    )
+
+    # Dentro do mês, ordem cronológica (quem fechou primeiro aparece
+    # primeiro — é quem precisa de kit enviado há mais tempo), mas os meses
+    # em si aparecem do mais recente pro mais antigo (ver sorted abaixo).
+    grupos_por_mes = {}
+    for acompanhamento in acompanhamentos:
+        chave = (acompanhamento.data_inicio.year, acompanhamento.data_inicio.month)
+        grupos_por_mes.setdefault(chave, []).append(acompanhamento)
+
+    nomes_meses = dict(MESES)
+    grupos = [
+        {"ano": ano, "mes": mes, "rotulo": f"{nomes_meses[mes]}/{ano}", "acompanhamentos": lista}
+        for (ano, mes), lista in sorted(grupos_por_mes.items(), reverse=True)
+    ]
+    return render(request, "pacientes/fechamentos_por_mes.html", {"grupos": grupos})
 
 
 @login_required

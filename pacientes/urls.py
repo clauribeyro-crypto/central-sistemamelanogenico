@@ -6,6 +6,7 @@ app_name = "pacientes"
 
 urlpatterns = [
     path("", views.lista, name="lista"),
+    path("fechamentos-por-mes/", views.fechamentos_por_mes, name="fechamentos_por_mes"),
     path("nova/", views.criar, name="criar"),
     path("nova/rapido/", views.criar_rapido_json, name="criar_rapido_json"),
     path("<int:pk>/", views.ficha, name="ficha"),
