@@ -156,6 +156,8 @@ def semana(request):
         "semana_anterior": (inicio_semana - datetime.timedelta(days=7)).isoformat(),
         "semana_seguinte": (inicio_semana + datetime.timedelta(days=7)).isoformat(),
         "hoje": datetime.date.today(),
+        "formas_pagamento": Pagamento.FormaPagamento.choices,
+        "parcelas_opcoes": range(1, 13),
     }
     return render(request, "agenda/semana.html", contexto)
 
@@ -210,6 +212,21 @@ def criar_consulta_rapida(request):
         valor=form.cleaned_data["valor"],
         observacoes=form.cleaned_data["observacoes"],
     )
+
+    valor_recebido = form.cleaned_data.get("valor_recebido_agora")
+    if valor_recebido:
+        # A consulta recém-criada já gerou o lançamento pendente sozinha (ver
+        # agenda.signals.sincronizar_receita_prevista) — só falta lançar o
+        # sinal que já caiu na hora de reservar o horário, sem precisar abrir
+        # a tela da consulta de novo só pra isso.
+        pagamento = Pagamento.objects.filter(consulta=consulta, organizacao=org).first()
+        if pagamento:
+            Recebimento.objects.create(
+                organizacao=org, pagamento=pagamento, valor=valor_recebido,
+                forma_pagamento=form.cleaned_data["forma_recebimento"],
+                parcelas=form.cleaned_data.get("parcelas_cartao") or 1,
+                data=timezone.localdate(),
+            )
 
     if novo_lead:
         novo_lead.marcar_agendada(consulta=consulta, responsavel=request.user)

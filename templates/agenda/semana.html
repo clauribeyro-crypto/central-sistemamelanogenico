@@ -142,6 +142,28 @@
                     <p style="font-size:.78rem; color:var(--text-muted); margin:.25rem 0 0;">Preenchido pelo tipo de consulta — edite se for um valor combinado com a paciente. Cria automaticamente uma receita prevista no Financeiro.</p>
                 </div>
                 <div>
+                    <label for="fr-valor-recebido">Já recebeu algum valor agora? (sinal)</label>
+                    <input type="number" id="fr-valor-recebido" name="valor_recebido_agora" step="0.01" min="0" placeholder="Ex.: 100.00">
+                    <p style="font-size:.78rem; color:var(--text-muted); margin:.25rem 0 0;">Deixe em branco se ainda não recebeu nada — dá pra registrar depois, na própria tela da consulta. O "Valor" acima continua sendo o valor cheio da consulta, não o sinal.</p>
+                </div>
+                <div id="bloco-forma-recebimento" hidden>
+                    <label for="fr-forma-recebimento">Forma do valor já recebido</label>
+                    <select id="fr-forma-recebimento" name="forma_recebimento">
+                        <option value="">---------</option>
+                        {% for valor_opcao, rotulo_opcao in formas_pagamento %}
+                            <option value="{{ valor_opcao }}">{{ rotulo_opcao }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div id="bloco-parcelas-recebimento" hidden>
+                    <label for="fr-parcelas-recebimento">Parcelas (se cartão de crédito)</label>
+                    <select id="fr-parcelas-recebimento" name="parcelas_cartao">
+                        {% for n in parcelas_opcoes %}
+                            <option value="{{ n }}">{% if n > 1 %}{{ n }}x{% else %}À vista/1x{% endif %}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
                     <label for="fr-observacoes">Observações</label>
                     <textarea id="fr-observacoes" name="observacoes" rows="2"></textarea>
                 </div>
@@ -224,6 +246,20 @@
         campoDuracaoHoras.addEventListener("input", atualizarDuracaoConsulta);
         campoDuracaoMinutos.addEventListener("input", atualizarDuracaoConsulta);
         atualizarDuracaoConsulta();
+
+        const campoValorRecebido = document.getElementById("fr-valor-recebido");
+        const blocoFormaRecebimento = document.getElementById("bloco-forma-recebimento");
+        const campoFormaRecebimento = document.getElementById("fr-forma-recebimento");
+        const blocoParcelasRecebimento = document.getElementById("bloco-parcelas-recebimento");
+
+        function atualizarCamposRecebimento() {
+            const temValor = !!campoValorRecebido.value;
+            blocoFormaRecebimento.hidden = !temValor;
+            blocoParcelasRecebimento.hidden = !(temValor && campoFormaRecebimento.value === "CREDITO");
+        }
+        campoValorRecebido.addEventListener("input", atualizarCamposRecebimento);
+        campoFormaRecebimento.addEventListener("change", atualizarCamposRecebimento);
+        atualizarCamposRecebimento();
 
         const campoDuracaoBloqueioHoras = document.getElementById("fb-duracao-horas");
         const campoDuracaoBloqueioMinutos = document.getElementById("fb-duracao-minutos");
@@ -349,6 +385,7 @@
             formBloquear.reset();
             atualizarDuracaoConsulta();
             atualizarDuracaoBloqueio();
+            atualizarCamposRecebimento();
             erro.textContent = "";
             erroBloqueio.textContent = "";
             mostrarModoPacienteExistente();
