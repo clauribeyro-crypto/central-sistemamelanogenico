@@ -1,4 +1,9 @@
+import io
+
 from django import forms
+from django.core.files.base import ContentFile
+from django.core.files.uploadedfile import UploadedFile
+from PIL import Image
 
 from agenda.models import Consulta
 from profissionais.models import Profissional
@@ -123,6 +128,32 @@ class AnamneseForm(forms.ModelForm):
             },
             "data_nascimento": forms.DateInput(attrs={"type": "date"}),
         }
+
+    def clean_foto_rosto(self):
+        """
+        iPhone manda foto em HEIC por padrão quando a paciente escolhe da
+        galeria (em vez de tirar na hora pela câmera) — o Pillow já consegue
+        abrir esse formato (ver ProntuariosConfig.ready), mas a maioria dos
+        navegadores não exibe HEIC direto. Sem converter aqui, o envio passa
+        a funcionar só pra travar de novo depois, na hora de ver a foto na
+        ficha da paciente.
+        """
+        foto = self.cleaned_data.get("foto_rosto")
+        if not isinstance(foto, UploadedFile):
+            return foto  # nada novo enviado agora — mantém o que já estava
+        try:
+            imagem = Image.open(foto)
+            formato = imagem.format
+        except Exception:
+            return foto  # não é uma imagem válida — o ImageField cuida do erro
+        if formato in ("JPEG", "PNG", "WEBP"):
+            foto.seek(0)
+            return foto
+        imagem = imagem.convert("RGB")
+        buffer = io.BytesIO()
+        imagem.save(buffer, format="JPEG", quality=90)
+        nome = (foto.name or "foto").rsplit(".", 1)[0] + ".jpg"
+        return ContentFile(buffer.getvalue(), name=nome)
 
 
 # Campos que viram obrigatórios só no preenchimento público (ver
