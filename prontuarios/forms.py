@@ -1,9 +1,17 @@
+import io
+
 from django import forms
+from django.core.files.base import ContentFile
+from django.core.files.uploadedfile import UploadedFile
+from PIL import Image
 
 from agenda.models import Consulta
 from profissionais.models import Profissional
 
-from .models import SATISFACOES, SECOES_ANAMNESE, SECOES_CHECKIN, Anamnese, Atendimento, Documento, RegistroEvolucao
+from .models import (
+    SATISFACOES, SECOES_ANAMNESE, SECOES_CHECKIN, Anamnese, Atendimento, Documento, GravacaoConsulta,
+    RegistroEvolucao,
+)
 
 
 class DecimalVirgulaField(forms.DecimalField):
@@ -121,6 +129,57 @@ class AnamneseForm(forms.ModelForm):
             "data_nascimento": forms.DateInput(attrs={"type": "date"}),
         }
 
+    def clean_foto_rosto(self):
+        """
+        iPhone manda foto em HEIC por padrão quando a paciente escolhe da
+        galeria (em vez de tirar na hora pela câmera) — o Pillow já consegue
+        abrir esse formato (ver ProntuariosConfig.ready), mas a maioria dos
+        navegadores não exibe HEIC direto. Sem converter aqui, o envio passa
+        a funcionar só pra travar de novo depois, na hora de ver a foto na
+        ficha da paciente.
+        """
+        foto = self.cleaned_data.get("foto_rosto")
+        if not isinstance(foto, UploadedFile):
+            return foto  # nada novo enviado agora — mantém o que já estava
+        try:
+            imagem = Image.open(foto)
+            formato = imagem.format
+        except Exception:
+            return foto  # não é uma imagem válida — o ImageField cuida do erro
+        if formato in ("JPEG", "PNG", "WEBP"):
+            foto.seek(0)
+            return foto
+        imagem = imagem.convert("RGB")
+        buffer = io.BytesIO()
+        imagem.save(buffer, format="JPEG", quality=90)
+        nome = (foto.name or "foto").rsplit(".", 1)[0] + ".jpg"
+        return ContentFile(buffer.getvalue(), name=nome)
+
+
+# Campos que viram obrigatórios só no preenchimento público (ver
+# AnamnesePublicaForm) — a edição interna (profissional na Ficha da Paciente)
+# continua livre pra salvar incompleto, igual sempre foi.
+_CAMPOS_OBRIGATORIOS_PUBLICO = ("telefone", "endereco", "cep", "foto_rosto")
+
+
+class AnamnesePublicaForm(AnamneseForm):
+    """
+    Mesmo formulário da anamnese, usado só no link público que a paciente
+    preenche sem login. Telefone, endereço completo, CEP e a foto do rosto
+    passam a ser obrigatórios aqui — sem eles a clínica não consegue enviar
+    os produtos da paciente nem confirmar quem preencheu.
+    """
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for campo in _CAMPOS_OBRIGATORIOS_PUBLICO:
+            self.fields[campo].required = True
+        # No celular, "capture" abre a câmera direto (traseira, por ser a
+        # câmera principal) em vez da galeria de fotos — ajuda a padronizar
+        # como a foto é tirada, sem travar o navegador numa câmera específica.
+        self.fields["foto_rosto"].widget.attrs["capture"] = "environment"
+        self.fields["foto_rosto"].widget.attrs["accept"] = "image/*"
+
 
 class RegistroEvolucaoForm(forms.ModelForm):
     class Meta:
@@ -144,3 +203,18 @@ class DocumentoForm(forms.ModelForm):
         model = Documento
         fields = ["nome", "tipo", "arquivo", "observacoes"]
         widgets = {"observacoes": forms.Textarea(attrs={"rows": 2})}
+
+
+class GravacaoConsultaForm(forms.ModelForm):
+    class Meta:
+        model = GravacaoConsulta
+        fields = ["data", "consulta", "link_drive", "arquivo_audio"]
+        widgets = {"data": forms.DateInput(attrs={"type": "date"})}
+
+    def __init__(self, *args, paciente=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["consulta"].required = False
+        self.fields["consulta"].queryset = (
+            Consulta.objects.filter(paciente=paciente).order_by("-data_hora")
+            if paciente else Consulta.objects.none()
+        )
