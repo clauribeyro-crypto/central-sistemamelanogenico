@@ -69,12 +69,23 @@ def _leads_do_usuario(request):
     return Lead.objects.filter(organizacao=org), org
 
 
-@login_required
-@modulo_ativo_obrigatorio("modulo_leads_ativo", "CRM de leads")
-def kanban(request):
+def _renderizar_kanban(request, *, apenas_quadro_proprio, titulo_pagina, url_board_name):
+    """
+    Monta o board (kanban + abas Pausados/Agendados/Sem resposta/Perdidos)
+    pra uma organização. Usado tanto pelo CRM de leads principal quanto pelo
+    quadro separado de origens marcadas como "quadro próprio" (ver
+    Origem.quadro_proprio) — ex.: social selling do Instagram, que não deve
+    aparecer misturado com o funil de quem agenda consulta. Os dois nunca se
+    sobrepõem: uma origem com quadro próprio some do board principal e só
+    aparece no dela.
+    """
     leads_qs, org = _leads_do_usuario(request)
+    leads_qs = (
+        leads_qs.filter(origem__quadro_proprio=True) if apenas_quadro_proprio
+        else leads_qs.exclude(origem__quadro_proprio=True)
+    )
     filtro = request.GET.get("filtro")
-    origens = Origem.objects.filter(organizacao=org, ativo=True)
+    origens = Origem.objects.filter(organizacao=org, ativo=True, quadro_proprio=apenas_quadro_proprio)
 
     # Filtro por origem ("funil") e por período de entrada — pra quem cuida
     # de tráfego conseguir ver só as leads de uma campanha/canal específico
@@ -129,6 +140,8 @@ def kanban(request):
                 "origem_selecionada": origem_selecionada,
                 "data_inicio_filtro": data_inicio_filtro,
                 "data_fim_filtro": data_fim_filtro,
+                "titulo_pagina": titulo_pagina,
+                "url_board_name": url_board_name,
             },
         )
 
@@ -177,7 +190,32 @@ def kanban(request):
             "origem_selecionada": origem_selecionada,
             "data_inicio_filtro": data_inicio_filtro,
             "data_fim_filtro": data_fim_filtro,
+            "titulo_pagina": titulo_pagina,
+            "url_board_name": url_board_name,
         },
+    )
+
+
+@login_required
+@modulo_ativo_obrigatorio("modulo_leads_ativo", "CRM de leads")
+def kanban(request):
+    return _renderizar_kanban(
+        request, apenas_quadro_proprio=False, titulo_pagina="CRM de leads", url_board_name="leads:kanban",
+    )
+
+
+@login_required
+@modulo_ativo_obrigatorio("modulo_leads_ativo", "CRM de leads")
+def kanban_social_selling(request):
+    """
+    Quadro separado só pra origens marcadas como "quadro próprio" (ver
+    Origem.quadro_proprio) — ex.: a pessoa de social selling cuidando dos
+    contatos do Instagram, sem misturar com o CRM de leads principal que a
+    equipe de agendamento usa.
+    """
+    return _renderizar_kanban(
+        request, apenas_quadro_proprio=True, titulo_pagina="CRM · Social Selling",
+        url_board_name="leads:kanban_social_selling",
     )
 
 

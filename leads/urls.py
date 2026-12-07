@@ -6,6 +6,7 @@ app_name = "leads"
 
 urlpatterns = [
     path("", views.kanban, name="kanban"),
+    path("social-selling/quadro/", views.kanban_social_selling, name="kanban_social_selling"),
     path("novo/", views.criar_lead, name="criar_lead"),
     path("origens/nova/", views.origem_criar, name="origem_criar"),
     path("importacao/", views.configuracao_importacao, name="configuracao_importacao"),

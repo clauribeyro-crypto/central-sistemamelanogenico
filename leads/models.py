@@ -31,6 +31,17 @@ class Origem(ModeloDaOrganizacao):
             "branco se essa origem não vem de campanha paga."
         ),
     )
+    quadro_proprio = models.BooleanField(
+        "tem quadro (CRM) separado",
+        default=False,
+        help_text=(
+            "Marque pra leads dessa origem aparecerem num quadro próprio, à parte "
+            "(Marketing → \"CRM · Social Selling\"), em vez de entrar junto com as outras "
+            "no CRM de leads principal — útil pra uma pessoa específica cuidar só dessa "
+            "origem (ex.: social selling do Instagram) sem misturar com o funil de quem "
+            "agenda consulta."
+        ),
+    )
 
     class Meta:
         verbose_name = "origem do lead"
