@@ -221,6 +221,19 @@ def kanban_social_selling(request):
 
 @login_required
 @modulo_ativo_obrigatorio("modulo_leads_ativo", "CRM de leads")
+def origens_lista(request):
+    """
+    Lista as origens cadastradas — pra achar e editar uma já existente (ex.:
+    marcar "tem quadro (CRM) separado" numa origem que já tem leads, sem
+    precisar cadastrar uma nova e duplicar).
+    """
+    org = organizacao_do_usuario(request)
+    origens = Origem.objects.filter(organizacao=org).order_by("nome")
+    return render(request, "leads/origens_lista.html", {"origens": origens})
+
+
+@login_required
+@modulo_ativo_obrigatorio("modulo_leads_ativo", "CRM de leads")
 def origem_criar(request):
     """Cadastro de origem de lead (Indicação, Instagram...), livre pra qualquer usuária da organização."""
     org = organizacao_do_usuario(request)
@@ -231,10 +244,27 @@ def origem_criar(request):
             origem.organizacao = org
             origem.save()
             messages.success(request, "Origem cadastrada.")
-            return redirect("leads:kanban")
+            return redirect("leads:origens_lista")
     else:
         form = OrigemForm(organizacao=org)
     return render(request, "leads/origem_form.html", {"form": form})
+
+
+@login_required
+@modulo_ativo_obrigatorio("modulo_leads_ativo", "CRM de leads")
+def origem_editar(request, pk):
+    """Corrige uma origem já cadastrada — ex.: marcar/desmarcar "tem quadro (CRM) separado"."""
+    org = organizacao_do_usuario(request)
+    origem = get_object_or_404(Origem, pk=pk, organizacao=org)
+    if request.method == "POST":
+        form = OrigemForm(request.POST, instance=origem, organizacao=org)
+        if form.is_valid():
+            form.save()
+            messages.success(request, "Origem atualizada.")
+            return redirect("leads:origens_lista")
+    else:
+        form = OrigemForm(instance=origem, organizacao=org)
+    return render(request, "leads/origem_form.html", {"form": form, "origem": origem})
 
 
 @login_required
