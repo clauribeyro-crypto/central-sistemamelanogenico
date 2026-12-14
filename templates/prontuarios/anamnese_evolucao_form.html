@@ -67,11 +67,13 @@
                                 <label>{{ bf.label|capfirst }}</label>
                                 <div class="bristol-grid">
                                     {% for radio in bf %}
-                                        <label class="bristol-opcao">
-                                            {{ radio.tag }}
-                                            <img src="{{ bristol_imagens|get_item:radio.data.value }}" alt="{{ radio.choice_label }}">
-                                            <span>{{ radio.choice_label }}</span>
-                                        </label>
+                                        {% if radio.data.value %}
+                                            <label class="bristol-opcao">
+                                                {{ radio.tag }}
+                                                <img src="{{ bristol_imagens|get_item:radio.data.value }}" alt="{{ radio.choice_label }}">
+                                                <span>{{ radio.choice_label }}</span>
+                                            </label>
+                                        {% endif %}
                                     {% endfor %}
                                 </div>
                                 {% for error in bf.errors %}<p style="color:#8f2e45;font-size:.8rem;">{{ error }}</p>{% endfor %}
