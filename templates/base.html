@@ -179,6 +179,7 @@
         }
         .slot-vazio-parcial:hover { color: var(--accent-soft-text); }
         .bloco-consulta { display: block; border-radius: 6px; padding: .25rem .4rem; margin-bottom: .25rem; font-size: .75rem; color: #fff; }
+        .bloco-consulta.realizada { opacity: .5; filter: grayscale(55%); }
         .bloco-consulta-valor { opacity: .85; font-size: .72rem; }
         .bloco-bloqueio {
             border-radius: 6px; padding: .25rem .4rem; margin-bottom: .25rem; font-size: .75rem;
@@ -291,7 +292,8 @@
             <nav>
                 <a class="{% if request.resolver_match.app_name == 'core' and request.resolver_match.url_name == 'home' %}ativo{% endif %}" href="{% url 'core:home' %}"><span class="icone">🗓️</span> O que fazer hoje</a>
                 {% if request.user.organizacao.modulo_leads_ativo %}
-                <a class="{% if request.resolver_match.app_name == 'leads' and request.resolver_match.url_name != 'painel_marketing' %}ativo{% endif %}" href="{% url 'leads:kanban' %}"><span class="icone">👥</span> CRM de leads</a>
+                <a class="{% if request.resolver_match.app_name == 'leads' and request.resolver_match.url_name != 'painel_marketing' and request.resolver_match.url_name != 'kanban_social_selling' %}ativo{% endif %}" href="{% url 'leads:kanban' %}"><span class="icone">👥</span> CRM de leads</a>
+                <a class="{% if request.resolver_match.url_name == 'kanban_social_selling' %}ativo{% endif %}" href="{% url 'leads:kanban_social_selling' %}"><span class="icone">📱</span> CRM · Social Selling</a>
                 <a class="{% if request.resolver_match.url_name == 'painel_marketing' %}ativo{% endif %}" href="{% url 'leads:painel_marketing' %}"><span class="icone">📈</span> Marketing</a>
                 {% endif %}
                 {% if request.user.papel != "COMERCIAL" %}

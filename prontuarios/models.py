@@ -86,6 +86,22 @@ def _campo_satisfacao(tema):
     )
 
 
+# Escala de Bristol (os 7 tipos de fezes) — texto baseado no material que a
+# clínica já usa com as pacientes presencialmente (ver aula "Tipos de
+# fezes"). Tipo 1-2 = prisão de ventre; 3-4 = normais (4 é o ideal);
+# 5-7 = trânsito rápido/diarreia. Usada tanto na Anamnese quanto na
+# AnamneseEvolucao.
+OPCOES_BRISTOL = [
+    ("1", "Tipo 1 — Bolinhas duras e separadas, como \"cocô de cabritinho\""),
+    ("2", "Tipo 2 — Forma de salsicha, mas cheia de grumos duros, como um cacho de uvas"),
+    ("3", "Tipo 3 — Forma de salsicha, com rachaduras na superfície"),
+    ("4", "Tipo 4 — Forma de salsicha ou cobra, lisa e macia (o ideal)"),
+    ("5", "Tipo 5 — Pedaços moles, com bordas bem definidas, saem com facilidade"),
+    ("6", "Tipo 6 — Pedaços pastosos, esfarrapados, com bordas irregulares"),
+    ("7", "Tipo 7 — Líquida, sem pedaços sólidos"),
+]
+
+
 # Estrutura única (usada pelo form e pelos templates) que organiza os ~140
 # campos da anamnese nas 15 seções da entrevista — cada seção some do form se
 # não tiver nenhum campo preenchido ainda, e a leitura na Ficha da Paciente
@@ -94,7 +110,7 @@ def _campo_satisfacao(tema):
 SECOES_ANAMNESE = [
     {
         "titulo": "Dados pessoais",
-        "campos": ["idade", "data_nascimento", "telefone", "endereco", "profissao", "email", "peso", "altura"],
+        "campos": ["idade", "data_nascimento", "telefone", "endereco", "cep", "profissao", "email", "peso", "altura"],
         "satisfacao": None,
     },
     {
@@ -110,6 +126,7 @@ SECOES_ANAMNESE = [
     {
         "titulo": "Intestino / Digestão",
         "campos": [
+            "tipo_fezes_bristol",
             "frequencia_intestinal", "esforco_evacuatorio", "fezes_endurecidas_amolecidas",
             "eliminacao_incompleta", "diarreia", "alergia_alimentar", "distensao_abdominal",
             "gases", "arrotos", "azia_refluxo", "candidiase_repeticao",
@@ -219,6 +236,11 @@ SECOES_ANAMNESE = [
         "campos": ["foto_rosto"],
         "satisfacao": None,
     },
+    {
+        "titulo": "Documentos",
+        "campos": ["numero_rg", "numero_cpf"],
+        "satisfacao": None,
+    },
 ]
 
 # Rótulo curto de cada nota de satisfação, pro resumo visual no topo da aba.
@@ -253,6 +275,7 @@ class Anamnese(ModeloDaOrganizacao):
     data_nascimento = models.DateField("data de nascimento", null=True, blank=True)
     telefone = _campo("telefone", max_length=20)
     endereco = _campo("endereço completo", max_length=255)
+    cep = _campo("CEP", max_length=9)
     profissao = _campo("profissão")
     email = models.EmailField("e-mail", blank=True)
     peso = models.DecimalField("peso (kg)", max_digits=5, decimal_places=1, null=True, blank=True)
@@ -276,6 +299,10 @@ class Anamnese(ModeloDaOrganizacao):
     satisfacao_pele = _campo_satisfacao("sua pele")
 
     # 4. Intestino / Digestão
+    tipo_fezes_bristol = models.CharField(
+        "qual desses tipos mais se parece com o que você tem feito ultimamente",
+        max_length=1, choices=OPCOES_BRISTOL, blank=True,
+    )
     frequencia_intestinal = _campo("frequência intestinal")
     esforco_evacuatorio = _campo("esforço evacuatório")
     fezes_endurecidas_amolecidas = _campo("fezes (endurecidas/amolecidas)")
@@ -449,6 +476,10 @@ class Anamnese(ModeloDaOrganizacao):
         "foto do rosto", upload_to="anamnese_fotos/%Y/%m/", blank=True, null=True
     )
 
+    # 17. Documentos
+    numero_rg = _campo("número do RG", max_length=20)
+    numero_cpf = _campo("número do CPF", max_length=20)
+
     criado_em = models.DateTimeField(auto_now_add=True)
     atualizado_em = models.DateTimeField(auto_now=True)
 
@@ -480,14 +511,423 @@ class Anamnese(ModeloDaOrganizacao):
         for secao in SECOES_ANAMNESE:
             if secao["titulo"] == "Foto":
                 continue
-            itens = [
-                (self._meta.get_field(campo).verbose_name.capitalize(), valor)
-                for campo in secao["campos"]
-                if (valor := getattr(self, campo))
-            ]
+            itens = []
+            for campo in secao["campos"]:
+                valor = getattr(self, campo)
+                if not valor:
+                    continue
+                campo_obj = self._meta.get_field(campo)
+                rotulo = campo_obj.verbose_name.capitalize()
+                # Só tipo_fezes_bristol tem choices nesta seção por enquanto —
+                # resolve o rótulo bonito ("Tipo 4 — ...") em vez do valor
+                # cru salvo no banco ("4"), igual já é feito na comparação
+                # "antes x agora" da anamnese de evolução.
+                if campo_obj.choices:
+                    valor = dict(campo_obj.choices).get(valor, valor)
+                itens.append((rotulo, valor))
             if itens:
                 secoes.append({"titulo": secao["titulo"], "itens": itens})
         return secoes
+
+
+_OPCOES_EVOLUCAO = [
+    ("MELHOROU", "Melhorou"),
+    ("IGUAL", "Continua igual"),
+    ("PIOROU", "Piorou"),
+    ("NAO_TINHA", "Não tinha esse sintoma"),
+]
+
+
+def _campo_evolucao(label):
+    return models.CharField(label, max_length=20, choices=_OPCOES_EVOLUCAO, blank=True)
+
+
+_OPCOES_SIM_PARCIAL_NAO = [("SIM", "Sim"), ("PARCIAL", "Um pouco"), ("NAO", "Não")]
+
+
+def _campo_sim_parcial_nao(label):
+    return models.CharField(label, max_length=10, choices=_OPCOES_SIM_PARCIAL_NAO, blank=True)
+
+
+# Únicas seções cujos campos usam os mesmos nomes (e o mesmo tipo de
+# resposta, por escolha) da Anamnese original — só essas entram no "antes x
+# agora" de AnamneseEvolucao.comparar_com_anamnese. As outras seções têm
+# campos próprios (medidas, texto livre) que não fazem sentido comparados
+# assim.
+SECOES_COMPARAVEIS_EVOLUCAO = (
+    "Intestino / Digestão", "Pele", "Fígado", "Tireoide / Energia", "Sono", "Saúde mental",
+    "Hormônios e metabolismo",
+)
+
+# Igual à SECOES_ANAMNESE: organiza os campos da anamnese de evolução nas
+# seções mostradas no form e na Ficha da Paciente. Os campos de "Intestino"
+# e "Tireoide / Energia" usam DE PROPÓSITO os mesmos nomes da Anamnese
+# original (ver AnamneseEvolucao) — é isso que permite mostrar lado a lado,
+# na Ficha da Paciente, o que a paciente respondeu antes e como ela diz que
+# está agora, sem precisar de uma tabela de correspondência separada.
+SECOES_ANAMNESE_EVOLUCAO = [
+    {
+        "titulo": "Intestino / Digestão",
+        "campos": [
+            "tipo_fezes_bristol",
+            "frequencia_intestinal", "esforco_evacuatorio", "fezes_endurecidas_amolecidas",
+            "eliminacao_incompleta", "diarreia", "alergia_alimentar", "distensao_abdominal",
+            "gases", "arrotos", "azia_refluxo", "candidiase_repeticao",
+            "infeccao_urinaria_repeticao", "apetite",
+        ],
+        "aberto": ("intestino_o_que_melhorou", "intestino_o_que_falta_melhorar"),
+        "satisfacao": "satisfacao_intestino_evolucao",
+    },
+    {
+        "titulo": "Pele",
+        "campos": ["acne", "rosacea", "melasma"],
+        "aberto": ("pele_o_que_melhorou", "pele_o_que_falta_melhorar"),
+        "satisfacao": "satisfacao_pele_evolucao",
+    },
+    {
+        "titulo": "Tireoide / Energia",
+        "campos": [
+            "extremidades_frias", "pouco_suor_pos_treino", "marcas_dente_lingua", "unhas_fracas",
+            "queda_de_cabelo", "calcanhar_rachado", "falta_de_energia", "inchaco_retencao", "pele_ressecada",
+        ],
+        "aberto": ("tireoide_o_que_melhorou", "tireoide_o_que_falta_melhorar"),
+        "satisfacao": "satisfacao_tireoide_evolucao",
+    },
+    {
+        "titulo": "Fígado",
+        "campos": [
+            "acorda_enjoada", "saburra_amarelada", "desperta_madrugada", "mau_cheiro_suor_forte",
+            "sede_excessiva", "gosto_metalico", "dor_de_cabeca", "fadiga",
+            "multiplas_alergias", "zumbido_vertigem",
+        ],
+        "aberto": ("figado_o_que_melhorou", "figado_o_que_falta_melhorar"),
+        "satisfacao": "satisfacao_figado_evolucao",
+    },
+    {
+        "titulo": "Sono",
+        "campos": [
+            "qualidade_sono", "horas_dormidas", "horario_dormir", "horario_acordar", "insonia",
+            "despertares_noturnos", "sono_agitado_superficial", "acorda_cansada",
+        ],
+        "aberto": ("sono_o_que_melhorou", "sono_o_que_falta_melhorar"),
+        "satisfacao": "satisfacao_sono_evolucao",
+    },
+    {
+        "titulo": "Saúde mental",
+        "campos": [
+            "ansiedade", "estresse", "irritabilidade", "mau_humor_raiva", "depressao_tristeza",
+            "foco_concentracao", "memoria", "descontrole_alimentar", "vicio_em_doce",
+            "baixa_libido_saude_mental", "uso_medicamentos_controlados",
+        ],
+        "aberto": ("saude_mental_o_que_melhorou", "saude_mental_o_que_falta_melhorar"),
+        "satisfacao": "satisfacao_emocional_evolucao",
+    },
+    {
+        "titulo": "Hormônios e metabolismo",
+        "campos": ["tpm", "fluxo_menstrual", "baixa_libido_hormonal", "gordura_localizada", "celulite"],
+        "aberto": ("hormonal_o_que_melhorou", "hormonal_o_que_falta_melhorar"),
+        "satisfacao": "satisfacao_hormonal_evolucao",
+    },
+    {
+        "titulo": "Alimentação",
+        "campos": ["desejo_doces_carboidratos"],
+        "aberto": ("alimentacao_atual", None),
+        "satisfacao": None,
+    },
+    {
+        "titulo": "Medidas e composição corporal",
+        "campos": ["peso_atual", "circunferencia_abdominal_atual", "desinchou", "perdeu_peso", "ganhou_massa_muscular"],
+        "aberto": (None, None),
+        "satisfacao": None,
+    },
+    {
+        "titulo": "Foto",
+        "campos": ["foto_depois"],
+        "aberto": (None, None),
+        "satisfacao": None,
+    },
+    {
+        "titulo": "Como você está se sentindo",
+        "campos": [],
+        "aberto": ("como_esta_se_sentindo", None),
+        "satisfacao": "satisfacao_geral_evolucao",
+    },
+]
+
+
+class AnamneseEvolucao(ModeloDaOrganizacao):
+    """
+    Segunda anamnese, preenchida pela paciente depois da modulação — pra
+    acompanhar a evolução em cima do que ela respondeu na primeira (ver
+    Anamnese). Mesma lógica de registro único por paciente (preencher de
+    novo atualiza o mesmo registro, não versiona).
+
+    Os campos de sintomas (Intestino e Tireoide/Energia) usam o mesmo nome
+    dos campos equivalentes da Anamnese, de propósito — é o que permite
+    comparar "antes" x "agora" lado a lado na Ficha da Paciente sem mapear
+    campo por campo à mão.
+    """
+
+    paciente = models.OneToOneField(
+        Paciente, on_delete=models.PROTECT, related_name="anamnese_evolucao"
+    )
+
+    # Intestino / Digestão
+    tipo_fezes_bristol = models.CharField(
+        "qual desses tipos mais se parece com o que você tem feito ultimamente",
+        max_length=1, choices=OPCOES_BRISTOL, blank=True,
+    )
+    frequencia_intestinal = _campo_evolucao("frequência intestinal")
+    esforco_evacuatorio = _campo_evolucao("esforço evacuatório")
+    fezes_endurecidas_amolecidas = _campo_evolucao("fezes (endurecidas/amolecidas)")
+    eliminacao_incompleta = _campo_evolucao("eliminação incompleta")
+    diarreia = _campo_evolucao("diarreia")
+    alergia_alimentar = _campo_evolucao("alergia alimentar")
+    distensao_abdominal = _campo_evolucao("distensão abdominal")
+    gases = _campo_evolucao("gases")
+    arrotos = _campo_evolucao("arrotos")
+    azia_refluxo = _campo_evolucao("azia/refluxo")
+    candidiase_repeticao = _campo_evolucao("candidíase de repetição")
+    infeccao_urinaria_repeticao = _campo_evolucao("infecção urinária de repetição")
+    apetite = _campo_evolucao("apetite")
+    intestino_o_que_melhorou = _campo_texto("o que você percebeu que melhorou no seu intestino")
+    intestino_o_que_falta_melhorar = _campo_texto("o que você sente que ainda precisa melhorar no seu intestino")
+    satisfacao_intestino_evolucao = _campo_satisfacao(
+        "o quanto você sente que seu intestino melhorou desde a primeira anamnese"
+    )
+
+    # Pele
+    acne = _campo_evolucao("acne")
+    rosacea = _campo_evolucao("rosácea")
+    melasma = _campo_evolucao("melasma")
+    pele_o_que_melhorou = _campo_texto("o que você percebeu que melhorou na sua pele")
+    pele_o_que_falta_melhorar = _campo_texto("o que você sente que a pele ainda precisa melhorar")
+    satisfacao_pele_evolucao = _campo_satisfacao(
+        "o quanto você sente que sua pele melhorou desde a primeira anamnese"
+    )
+    foto_depois = models.ImageField(
+        "foto atual do rosto (se você já tiver uma)", upload_to="anamnese_evolucao_fotos/%Y/%m/",
+        blank=True, null=True,
+    )
+
+    # Tireoide / Energia
+    extremidades_frias = _campo_evolucao("extremidades frias")
+    pouco_suor_pos_treino = _campo_evolucao("pouco suor pós-treino")
+    marcas_dente_lingua = _campo_evolucao("marcas de dente na língua")
+    unhas_fracas = _campo_evolucao("unhas fracas")
+    queda_de_cabelo = _campo_evolucao("queda de cabelo")
+    calcanhar_rachado = _campo_evolucao("calcanhar rachado")
+    falta_de_energia = _campo_evolucao("falta de energia")
+    inchaco_retencao = _campo_evolucao("inchaço/retenção")
+    pele_ressecada = _campo_evolucao("pele ressecada")
+    tireoide_o_que_melhorou = _campo_texto("quais sintomas de tireoide/energia você percebeu que melhoraram")
+    tireoide_o_que_falta_melhorar = _campo_texto("quais sintomas de tireoide/energia ainda precisam melhorar")
+    satisfacao_tireoide_evolucao = _campo_satisfacao(
+        "o quanto você sente que sua energia melhorou desde a primeira anamnese"
+    )
+
+    # Fígado
+    acorda_enjoada = _campo_evolucao("acorda enjoada")
+    saburra_amarelada = _campo_evolucao("saburra amarelada")
+    desperta_madrugada = _campo_evolucao("desperta entre 2h e 3h da manhã")
+    mau_cheiro_suor_forte = _campo_evolucao("mau cheiro / suor forte")
+    sede_excessiva = _campo_evolucao("sede excessiva")
+    gosto_metalico = _campo_evolucao("gosto metálico")
+    dor_de_cabeca = _campo_evolucao("dor de cabeça")
+    fadiga = _campo_evolucao("fadiga")
+    multiplas_alergias = _campo_evolucao("múltiplas alergias")
+    zumbido_vertigem = _campo_evolucao("zumbido/vertigem")
+    figado_o_que_melhorou = _campo_texto("o que você percebeu que melhorou nessa área")
+    figado_o_que_falta_melhorar = _campo_texto("o que você sente que ainda precisa melhorar nessa área")
+    satisfacao_figado_evolucao = _campo_satisfacao(
+        "o quanto você sente que sua disposição e bem-estar geral melhoraram desde a primeira anamnese"
+    )
+
+    # Sono
+    qualidade_sono = _campo_evolucao("qualidade do sono")
+    horas_dormidas = _campo("horas dormidas agora", max_length=50)
+    horario_dormir = _campo("horário de dormir agora", max_length=50)
+    horario_acordar = _campo("horário de acordar agora", max_length=50)
+    insonia = _campo_evolucao("insônia")
+    despertares_noturnos = _campo_evolucao("despertares noturnos")
+    sono_agitado_superficial = _campo_evolucao("sono agitado/superficial")
+    acorda_cansada = _campo_evolucao("acorda cansada")
+    sono_o_que_melhorou = _campo_texto("o que você percebeu que melhorou no seu sono")
+    sono_o_que_falta_melhorar = _campo_texto("o que você sente que ainda precisa melhorar no seu sono")
+    satisfacao_sono_evolucao = _campo_satisfacao(
+        "o quanto você sente que seu sono melhorou desde a primeira anamnese"
+    )
+
+    # Saúde mental
+    ansiedade = _campo_evolucao("ansiedade")
+    estresse = _campo_evolucao("estresse")
+    irritabilidade = _campo_evolucao("irritabilidade")
+    mau_humor_raiva = _campo_evolucao("mau humor/raiva")
+    depressao_tristeza = _campo_evolucao("depressão/tristeza")
+    foco_concentracao = _campo_evolucao("foco/concentração")
+    memoria = _campo_evolucao("memória")
+    descontrole_alimentar = _campo_evolucao("descontrole alimentar")
+    vicio_em_doce = _campo_evolucao("vício em doce")
+    baixa_libido_saude_mental = _campo_evolucao("baixa libido")
+    uso_medicamentos_controlados = _campo("uso de medicamentos controlados agora", max_length=150)
+    saude_mental_o_que_melhorou = _campo_texto("o que você percebeu que melhorou no seu equilíbrio emocional")
+    saude_mental_o_que_falta_melhorar = _campo_texto("o que você sente que ainda precisa melhorar no seu equilíbrio emocional")
+    satisfacao_emocional_evolucao = _campo_satisfacao(
+        "o quanto você sente que seu equilíbrio emocional melhorou desde a primeira anamnese"
+    )
+
+    # Hormônios e metabolismo
+    tpm = _campo_evolucao("TPM")
+    fluxo_menstrual = _campo_evolucao("fluxo menstrual")
+    baixa_libido_hormonal = _campo_evolucao("baixa libido")
+    gordura_localizada = _campo_evolucao("gordura localizada")
+    celulite = _campo_evolucao("celulite")
+    hormonal_o_que_melhorou = _campo_texto("o que você percebeu que melhorou nessa área")
+    hormonal_o_que_falta_melhorar = _campo_texto("o que você sente que ainda precisa melhorar nessa área")
+    satisfacao_hormonal_evolucao = _campo_satisfacao(
+        "o quanto você sente que seu equilíbrio hormonal melhorou desde a primeira anamnese"
+    )
+
+    # Alimentação
+    desejo_doces_carboidratos = _campo_evolucao("desejo por doces/carboidratos")
+    alimentacao_atual = _campo_texto("como está sua alimentação hoje, depois da modulação")
+
+    # Medidas e composição corporal
+    peso_atual = models.DecimalField("peso atual (kg)", max_digits=5, decimal_places=1, null=True, blank=True)
+    circunferencia_abdominal_atual = models.DecimalField(
+        "circunferência abdominal atual (cm)", max_digits=5, decimal_places=1, null=True, blank=True
+    )
+    desinchou = _campo_sim_parcial_nao("você sente que desinchou")
+    perdeu_peso = _campo_sim_parcial_nao("você sente que perdeu peso")
+    ganhou_massa_muscular = _campo_sim_parcial_nao("você sente que ganhou massa muscular")
+
+    # Fechamento
+    como_esta_se_sentindo = _campo_texto("como você está se sentindo diante de tudo que foi feito até agora")
+    satisfacao_geral_evolucao = _campo_satisfacao("sua evolução no geral desde que começou")
+
+    criado_em = models.DateTimeField(auto_now_add=True)
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "anamnese de evolução"
+        verbose_name_plural = "anamneses de evolução"
+
+    def __str__(self):
+        return f"Anamnese de evolução de {self.paciente}"
+
+    @property
+    def satisfacoes_preenchidas(self):
+        campos = [
+            ("satisfacao_intestino_evolucao", "Intestino"),
+            ("satisfacao_pele_evolucao", "Pele"),
+            ("satisfacao_figado_evolucao", "Fígado"),
+            ("satisfacao_tireoide_evolucao", "Tireoide / Energia"),
+            ("satisfacao_sono_evolucao", "Sono"),
+            ("satisfacao_emocional_evolucao", "Equilíbrio emocional"),
+            ("satisfacao_hormonal_evolucao", "Equilíbrio hormonal"),
+            ("satisfacao_geral_evolucao", "Evolução geral"),
+        ]
+        return [
+            (rotulo, getattr(self, campo))
+            for campo, rotulo in campos
+            if getattr(self, campo) is not None
+        ]
+
+    @property
+    def secoes_preenchidas(self):
+        """
+        Mesmo formato de Anamnese.secoes_preenchidas, mas cada item já vem
+        com o rótulo certo (texto da opção escolhida, não o código salvo).
+        """
+        secoes = []
+        for secao in SECOES_ANAMNESE_EVOLUCAO:
+            if secao["titulo"] == "Foto":
+                continue
+            itens = []
+            for campo in secao["campos"]:
+                valor_bruto = getattr(self, campo)
+                if not valor_bruto:
+                    continue
+                campo_obj = self._meta.get_field(campo)
+                rotulo = campo_obj.verbose_name.capitalize()
+                valor_exibido = dict(campo_obj.choices).get(valor_bruto, valor_bruto) if campo_obj.choices else valor_bruto
+                itens.append((rotulo, valor_exibido))
+            for campo_aberto in secao["aberto"]:
+                if campo_aberto and (valor := getattr(self, campo_aberto)):
+                    rotulo = self._meta.get_field(campo_aberto).verbose_name.capitalize()
+                    itens.append((rotulo, valor))
+            if itens:
+                secoes.append({"titulo": secao["titulo"], "itens": itens})
+        return secoes
+
+    def comparar_com_anamnese(self, anamnese):
+        """
+        Pra cada campo de sintoma que existe nos dois (Intestino e Tireoide/
+        Energia, que usam os mesmos nomes de campo de propósito), devolve
+        [{"titulo": secao, "linhas": [(rótulo, resposta na 1ª anamnese,
+        resposta na evolução), ...]}] — só quem respondeu algo na evolução
+        entra na lista. Uso exclusivo da Ficha da Paciente (tela interna);
+        o link público de preenchimento nunca chama isso, pra paciente não
+        ver a primeira anamnese enquanto preenche a segunda.
+        """
+        comparacao = []
+        for secao in SECOES_ANAMNESE_EVOLUCAO:
+            if secao["titulo"] not in SECOES_COMPARAVEIS_EVOLUCAO:
+                continue
+            linhas = []
+            for campo in secao["campos"]:
+                valor_evolucao = getattr(self, campo)
+                if not valor_evolucao:
+                    continue
+                campo_obj = self._meta.get_field(campo)
+                rotulo = campo_obj.verbose_name.capitalize()
+                valor_antes = getattr(anamnese, campo, "") if anamnese else ""
+                if campo_obj.choices:
+                    # Os dois modelos usam o mesmo conjunto de choices pra
+                    # esse campo (ex.: OPCOES_BRISTOL) — resolve o valor cru
+                    # salvo na primeira anamnese ("4") pro rótulo bonito.
+                    valor_antes = dict(campo_obj.choices).get(valor_antes, valor_antes)
+                rotulo_evolucao = dict(campo_obj.choices).get(valor_evolucao, valor_evolucao) if campo_obj.choices else valor_evolucao
+                linhas.append((rotulo, valor_antes, rotulo_evolucao))
+            if linhas:
+                comparacao.append({"titulo": secao["titulo"], "linhas": linhas})
+        peso_antes = anamnese.peso if anamnese else None
+        if peso_antes or self.peso_atual:
+            comparacao.append({
+                "titulo": "Peso",
+                "linhas": [("Peso (kg)", peso_antes, self.peso_atual)],
+            })
+        return comparacao
+
+
+class LinkAnamneseEvolucao(models.Model):
+    """Link público da anamnese de evolução — mesmo mecanismo de LinkAnamnese, pra não precisar de login."""
+
+    paciente = models.ForeignKey(Paciente, on_delete=models.CASCADE, related_name="links_anamnese_evolucao")
+    token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    ativo = models.BooleanField(default=True)
+    criado_em = models.DateTimeField(auto_now_add=True)
+    criado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, blank=True, null=True
+    )
+    preenchido_em = models.DateTimeField(blank=True, null=True)
+
+    class Meta:
+        verbose_name = "link de anamnese de evolução"
+        verbose_name_plural = "links de anamnese de evolução"
+        ordering = ["-criado_em"]
+
+    def __str__(self):
+        return f"Link de anamnese de evolução de {self.paciente} ({'preenchido' if self.preenchido_em else 'pendente'})"
+
+    @property
+    def disponivel(self):
+        return self.ativo and not self.preenchido_em
+
+    def marcar_preenchido(self):
+        self.preenchido_em = timezone.now()
+        self.ativo = False
+        self.save(update_fields=["preenchido_em", "ativo"])
 
 
 class LinkAnamnese(models.Model):
@@ -746,11 +1186,18 @@ class LinkCheckin(models.Model):
 
 
 class Documento(ModeloDaOrganizacao):
-    """Exame, laudo ou outro documento anexado à paciente (não ligado a um acompanhamento específico)."""
+    """
+    Exame, laudo ou outro documento anexado à paciente (não ligado a um
+    acompanhamento específico). Tipo "Modulação" é especial: esses arquivos
+    aparecem pra paciente baixar no link público dela (ver
+    prontuarios.views.checkin_publico) — os outros tipos continuam
+    só internos à equipe.
+    """
 
     class Tipo(models.TextChoices):
         EXAME = "EXAME", "Exame"
         DOCUMENTO = "DOCUMENTO", "Documento"
+        MODULACAO = "MODULACAO", "Modulação"
         OUTRO = "OUTRO", "Outro"
 
     paciente = models.ForeignKey(Paciente, on_delete=models.PROTECT, related_name="documentos")
@@ -770,3 +1217,57 @@ class Documento(ModeloDaOrganizacao):
 
     def __str__(self):
         return f"{self.nome} ({self.get_tipo_display()}) — {self.paciente}"
+
+
+class GravacaoConsulta(ModeloDaOrganizacao):
+    """
+    Gravação de uma consulta online (feita fora do sistema, ex.: Google Meet
+    gravado direto no Drive) — o link fica só como referência pra abrir a
+    gravação completa; a análise por IA (transcrição + queixas) precisa do
+    arquivo de áudio de verdade, enviado separadamente, porque o Drive não
+    libera download automático de arquivo grande por link (ver
+    webhook_importar_lead pra um caso parecido de "link não é a mesma coisa
+    que o conteúdo").
+    """
+
+    class Status(models.TextChoices):
+        PENDENTE = "PENDENTE", "Aguardando análise"
+        PROCESSANDO = "PROCESSANDO", "Processando"
+        CONCLUIDA = "CONCLUIDA", "Concluída"
+        ERRO = "ERRO", "Erro ao processar"
+
+    paciente = models.ForeignKey(Paciente, on_delete=models.CASCADE, related_name="gravacoes_consulta")
+    consulta = models.ForeignKey(
+        Consulta, on_delete=models.SET_NULL, related_name="gravacoes", blank=True, null=True,
+        help_text="Consulta a que essa gravação pertence, se houver uma marcada no sistema.",
+    )
+    data = models.DateField(default=timezone.localdate)
+    link_drive = models.URLField(
+        "link da gravação (Drive)", blank=True,
+        help_text="Só pra abrir a gravação completa depois — a análise por IA usa o áudio enviado abaixo, não esse link.",
+    )
+    arquivo_audio = models.FileField(
+        "áudio pra análise", upload_to="gravacoes_consulta/%Y/%m/", storage=_storage_documento,
+        blank=True, null=True,
+        help_text="O áudio da consulta (de preferência só o áudio, não o vídeo inteiro — arquivo bem menor).",
+    )
+    status = models.CharField(max_length=20, choices=Status.choices, default=Status.PENDENTE)
+    transcricao = models.TextField(blank=True)
+    dores_identificadas = models.TextField(
+        "queixas identificadas pela IA", blank=True,
+        help_text="Gerado automaticamente a partir da transcrição — sempre conferir com a gravação original antes de usar clinicamente.",
+    )
+    erro_detalhe = models.TextField(blank=True)
+    enviado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, blank=True, null=True
+    )
+    criado_em = models.DateTimeField(auto_now_add=True)
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "gravação de consulta"
+        verbose_name_plural = "gravações de consulta"
+        ordering = ["-data", "-criado_em"]
+
+    def __str__(self):
+        return f"Gravação de {self.paciente} em {self.data:%d/%m/%Y}"

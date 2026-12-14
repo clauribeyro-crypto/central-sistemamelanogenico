@@ -5,11 +5,11 @@
 
     {% with filtro_qs="&origem="|add:origem_selecionada|add:"&data_inicio="|add:data_inicio_filtro|add:"&data_fim="|add:data_fim_filtro %}
         <div class="filtros-status">
-            <a href="{% url 'leads:kanban' %}?{{ filtro_qs|slice:"1:" }}">Cadência ativa</a>
-            <a {% if filtro == "pausados" %}class="ativo"{% endif %} href="{% url 'leads:kanban' %}?filtro=pausados{{ filtro_qs }}">Pausados</a>
-            <a {% if filtro == "agendados" %}class="ativo"{% endif %} href="{% url 'leads:kanban' %}?filtro=agendados{{ filtro_qs }}">Agendados</a>
-            <a {% if filtro == "sem_resposta" %}class="ativo"{% endif %} href="{% url 'leads:kanban' %}?filtro=sem_resposta{{ filtro_qs }}">Sem resposta</a>
-            <a {% if filtro == "perdidos" %}class="ativo"{% endif %} href="{% url 'leads:kanban' %}?filtro=perdidos{{ filtro_qs }}">Perdidos</a>
+            <a href="{% url url_board_name %}?{{ filtro_qs|slice:"1:" }}">Cadência ativa</a>
+            <a {% if filtro == "pausados" %}class="ativo"{% endif %} href="{% url url_board_name %}?filtro=pausados{{ filtro_qs }}">Pausados</a>
+            <a {% if filtro == "agendados" %}class="ativo"{% endif %} href="{% url url_board_name %}?filtro=agendados{{ filtro_qs }}">Agendados</a>
+            <a {% if filtro == "sem_resposta" %}class="ativo"{% endif %} href="{% url url_board_name %}?filtro=sem_resposta{{ filtro_qs }}">Sem resposta</a>
+            <a {% if filtro == "perdidos" %}class="ativo"{% endif %} href="{% url url_board_name %}?filtro=perdidos{{ filtro_qs }}">Perdidos</a>
         </div>
     {% endwith %}
 
@@ -34,7 +34,7 @@
         </div>
         <button type="submit">Filtrar</button>
         {% if origem_selecionada or data_inicio_filtro or data_fim_filtro %}
-            <a class="btn btn-secondary" href="{% url 'leads:kanban' %}?filtro={{ filtro }}">Limpar filtro</a>
+            <a class="btn btn-secondary" href="{% url url_board_name %}?filtro={{ filtro }}">Limpar filtro</a>
         {% endif %}
     </form>
 
@@ -50,7 +50,7 @@
                 <tbody>
                 {% for lead in leads %}
                     <tr>
-                        <td><a href="{% url 'leads:detalhe' lead.pk %}">{{ lead.nome }}</a></td>
+                        <td><a href="{% url 'leads:detalhe' lead.pk %}?proximo={{ request.get_full_path|urlencode }}">{{ lead.nome }}</a></td>
                         <td>{{ lead.whatsapp }}</td>
                         <td>{{ lead.origem }}</td>
                         <td>{{ lead.responsavel|default:"—" }}</td>

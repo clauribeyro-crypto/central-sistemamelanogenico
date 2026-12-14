@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Origens de lead · Sistema da Clínica{% endblock %}
+{% block content %}
+    <p><a href="{% url 'leads:kanban' %}">← Voltar pro CRM</a></p>
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap;">
+        <h1>Origens de lead</h1>
+        <a class="btn" href="{% url 'leads:origem_criar' %}">+ Nova origem</a>
+    </div>
+    <div class="card">
+        {% if origens %}
+            <table>
+                <thead>
+                    <tr><th>Nome</th><th>Ativa</th><th>Quadro separado</th><th class="no-print"></th></tr>
+                </thead>
+                <tbody>
+                {% for origem in origens %}
+                    <tr>
+                        <td>{{ origem.nome }}</td>
+                        <td>{% if origem.ativo %}Sim{% else %}Não{% endif %}</td>
+                        <td>
+                            {% if origem.quadro_proprio %}
+                                <span class="badge">Sim — aparece em "CRM · Social Selling"</span>
+                            {% else %}
+                                <span style="color:var(--text-muted);">Não — CRM de leads principal</span>
+                            {% endif %}
+                        </td>
+                        <td class="no-print"><a href="{% url 'leads:origem_editar' origem.pk %}">Editar ›</a></td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        {% else %}
+            <p>Nenhuma origem cadastrada ainda.</p>
+        {% endif %}
+    </div>
+{% endblock %}

@@ -13,7 +13,7 @@ MOTIVOS_PERDA_PADRAO = [
 
 TIPOS_CONSULTA_PADRAO = [
     ("Consulta inicial", "#8B5FBF"),
-    ("Consulta de diagnóstico", "#C2679A"),
+    ("Consulta de diagnóstico ampliado", "#C2679A"),
     ("Retorno", "#4C9A7C"),
     ("Reavaliação", "#D1994A"),
     ("Consulta final", "#C2694A"),

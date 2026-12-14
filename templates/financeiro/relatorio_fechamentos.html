@@ -44,6 +44,13 @@
             </div>
         </div>
         <div class="card stat">
+            <div class="num">{{ qtd_consultas_realizadas }}</div>
+            <div class="rotulo">Consultas realizadas no mês</div>
+            <div style="font-size:.78rem; color:var(--text-muted); margin-top:.15rem;">
+                Das {{ qtd_consultas }} cobradas, só essas aconteceram de verdade — veja o status de cada uma na lista abaixo.
+            </div>
+        </div>
+        <div class="card stat">
             <div class="num">R$ {{ total_geral|floatformat:2 }}</div>
             <div class="rotulo">Total fechado no mês</div>
         </div>
@@ -88,12 +95,83 @@
         {% endif %}
     </div>
 
+    {% if detalhe_agendamentos_por_pessoa %}
+        <div class="card no-print">
+            <h2>Comissão por agendamento (consulta de diagnóstico)</h2>
+            <p style="font-size:.85rem; color:var(--text-muted);">
+                Conta só agendamento de consulta de diagnóstico que realmente gerou pagamento — não qualquer
+                agendamento nem qualquer tipo de consulta. É esse número que define a comissão de cada uma no
+                mês filtrado acima.
+            </p>
+            {% for grupo in detalhe_agendamentos_por_pessoa %}
+                <details style="margin-top:.5rem;" open>
+                    <summary style="cursor:pointer; font-size:.9rem;">
+                        {{ grupo.pessoa }} — {{ grupo.total_pagos }} consulta{{ grupo.total_pagos|pluralize }} de diagnóstico paga{{ grupo.total_pagos|pluralize }}
+                        × R$ {{ grupo.pessoa.comissao_por_agendamento|floatformat:2 }} = <strong>R$ {{ grupo.comissao_total|floatformat:2 }}</strong>
+                    </summary>
+                    <p style="font-size:.78rem; color:var(--text-muted); margin:.4rem 0;">
+                        Só as que realmente pagaram — confira nome a nome embaixo que é essa lista que entra na conta da comissão.
+                    </p>
+                    <table style="margin-top:.5rem;">
+                        <thead>
+                            <tr><th>Agendado em</th><th>Lead</th><th>Paciente vinculada</th></tr>
+                        </thead>
+                        <tbody>
+                            {% for l in grupo.leads_pagos %}
+                                <tr>
+                                    <td>{{ l.historico.data_hora|date:"d/m/Y H:i" }}</td>
+                                    <td><a href="{% url 'leads:detalhe' l.lead.pk %}">{{ l.lead.nome }}</a></td>
+                                    <td>
+                                        {% if l.lead.paciente %}
+                                            <a href="{% url 'pacientes:ficha' l.lead.paciente_id %}">{{ l.lead.paciente }}</a>
+                                        {% else %}
+                                            <span style="color:var(--text-muted);">—</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                    {% if grupo.total > grupo.total_pagos %}
+                        <details style="margin-top:.6rem;">
+                            <summary style="cursor:pointer; font-size:.82rem; color:var(--text-muted);">
+                                Ver também as {{ grupo.total_sem_pagamento }} agendadas sem pagamento (não entram na comissão)
+                            </summary>
+                            <table style="margin-top:.5rem;">
+                                <thead>
+                                    <tr><th>Agendado em</th><th>Lead</th><th>Paciente vinculada</th></tr>
+                                </thead>
+                                <tbody>
+                                    {% for l in grupo.leads %}
+                                        {% if not l.pago %}
+                                            <tr>
+                                                <td>{{ l.historico.data_hora|date:"d/m/Y H:i" }}</td>
+                                                <td><a href="{% url 'leads:detalhe' l.lead.pk %}">{{ l.lead.nome }}</a></td>
+                                                <td>
+                                                    {% if l.lead.paciente %}
+                                                        <a href="{% url 'pacientes:ficha' l.lead.paciente_id %}">{{ l.lead.paciente }}</a>
+                                                    {% else %}
+                                                        <span style="color:var(--text-muted);">—</span>
+                                                    {% endif %}
+                                                </td>
+                                            </tr>
+                                        {% endif %}
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </details>
+                    {% endif %}
+                </details>
+            {% endfor %}
+        </div>
+    {% endif %}
+
     <div class="card">
         <h2>Consultas cobradas no mês ({{ qtd_consultas }})</h2>
         {% if consultas %}
             <table>
                 <thead>
-                    <tr><th>Data</th><th>Paciente</th><th>Tipo</th><th>Profissional</th><th>Valor</th><th>Recebido</th><th class="no-print"></th></tr>
+                    <tr><th>Data</th><th>Paciente</th><th>Tipo</th><th>Profissional</th><th>Status</th><th>Valor</th><th>Recebido</th><th class="no-print"></th></tr>
                 </thead>
                 <tbody>
                 {% for c in consultas %}
@@ -102,6 +180,9 @@
                         <td>{{ c.paciente }}</td>
                         <td>{{ c.tipo_consulta.nome|default:"—" }}</td>
                         <td>{{ c.profissional.nome|default:"—" }}</td>
+                        <td{% if c.status != "REALIZADA" %} style="color:var(--text-muted);"{% endif %}>
+                            {{ c.get_status_display }}
+                        </td>
                         <td>R$ {{ c.valor|floatformat:2 }}</td>
                         <td>R$ {{ c.total_recebido|floatformat:2 }}</td>
                         <td class="no-print" style="white-space:nowrap;">

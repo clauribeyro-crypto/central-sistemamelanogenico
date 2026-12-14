@@ -19,3 +19,9 @@ def get_attr(obj, name):
 def get_verbose_name(instance, name):
     """Rótulo humano (verbose_name) de um campo do model, pelo nome vindo de uma variável."""
     return instance._meta.get_field(name).verbose_name
+
+
+@register.filter
+def get_item(dicionario, chave):
+    """Acessa um valor de dict pela chave vinda de uma variável — dicionario|get_item:chave."""
+    return dicionario.get(chave, "")

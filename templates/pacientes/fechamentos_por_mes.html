@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}Fechamentos por mês · Sistema da Clínica{% endblock %}
+{% block content %}
+    <p><a href="{% url 'pacientes:lista' %}">← Ficha da paciente (ordem alfabética)</a></p>
+    <h1>Fechamentos por mês</h1>
+    <p style="font-size:.9rem; color:var(--text-muted); margin-top:-.5rem;">
+        Quem fechou tratamento, agrupado pelo mês em que o acompanhamento começou — pra acompanhar consulta e
+        envio de kit de cada turma sem precisar abrir ficha por ficha. Tratamento cancelado não aparece aqui.
+    </p>
+
+    {% for grupo in grupos %}
+        <div class="card">
+            <h2 style="margin-top:0;">{{ grupo.rotulo }} ({{ grupo.acompanhamentos|length }})</h2>
+            <table>
+                <thead>
+                    <tr><th>Paciente</th><th>Programa</th><th>Início</th><th>Status</th><th>Kits</th></tr>
+                </thead>
+                <tbody>
+                {% for acomp in grupo.acompanhamentos %}
+                    <tr>
+                        <td><a href="{% url 'pacientes:ficha' acomp.paciente_id %}?aba=produtos">{{ acomp.paciente.nome }}</a></td>
+                        <td>{{ acomp.programa.nome }}</td>
+                        <td>{{ acomp.data_inicio|date:"d/m/Y" }}</td>
+                        <td>
+                            {% if acomp.status == "EM_ACOMPANHAMENTO" %}<span class="badge">Em acompanhamento</span>
+                            {% elif acomp.status == "FINALIZADO" %}<span class="badge badge-neutro">Finalizado</span>
+                            {% else %}<span class="badge badge-parcial">{{ acomp.get_status_display }}</span>{% endif %}
+                        </td>
+                        <td>
+                            {% for k in acomp.kits_previstos.all %}
+                                {% if k.status == "ENVIADO" %}
+                                    <span class="badge" title="Enviado em {{ k.data_envio|date:'d/m/Y' }}">Kit {{ k.numero }} ✓</span>
+                                {% elif k.status == "NAO_SE_APLICA" %}
+                                    <span class="badge badge-neutro">Kit {{ k.numero }} —</span>
+                                {% else %}
+                                    <a href="{% url 'programas:kit_montar' k.pk %}" class="badge badge-atrasado" style="text-decoration:none;">Kit {{ k.numero }} enviar ›</a>
+                                {% endif %}
+                            {% empty %}
+                                <span style="color:var(--text-muted); font-size:.82rem;">—</span>
+                            {% endfor %}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% empty %}
+        <p>Nenhum tratamento fechado ainda.</p>
+    {% endfor %}
+{% endblock %}
