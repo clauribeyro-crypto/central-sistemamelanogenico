@@ -21,18 +21,57 @@
             document.getElementById("aviso-erro").scrollIntoView({ behavior: "smooth", block: "start" });
         </script>
     {% endif %}
+    <style>
+        .bristol-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+            gap: .5rem; margin-bottom: .6rem;
+        }
+        .bristol-opcao {
+            display: flex; flex-direction: column; align-items: center; gap: .3rem; text-align: center;
+            border: 2px solid #ddd6ea; border-radius: 10px; padding: .5rem .3rem; cursor: pointer; background: #fff;
+        }
+        .bristol-opcao img {
+            width: 100%; max-width: 72px; aspect-ratio: 1; object-fit: cover; border-radius: 50%; border: 1px solid #eee;
+        }
+        .bristol-opcao span { font-size: .68rem; color: var(--text-muted); line-height: 1.3; }
+        .bristol-opcao input { margin: 0; }
+        .bristol-opcao:has(input:checked) { border-color: var(--accent, #7c5cbf); background: var(--accent-soft, #efe8fb); }
+    </style>
     <form method="post" enctype="multipart/form-data" class="acao" style="max-width:700px;">
         {% csrf_token %}
         {% for secao in secoes %}
             <div class="card">
                 <h2>{{ secao.titulo }}</h2>
                 {% for nome_campo in secao.campos %}
+                    {% if nome_campo == "tipo_fezes_bristol" %}
+                        <p style="font-size:.8rem; color:var(--text-muted); margin:0 0 .6rem;">
+                            Tipos 1 e 2: intestino preso · Tipos 3 e 4: normais (4 é o ideal) · Tipos 5 a 7: trânsito rápido/diarreia.
+                        </p>
+                    {% endif %}
                     {% with bf=form|get_field:nome_campo %}
-                        <div>
-                            <label for="{{ bf.id_for_label }}">{{ bf.label }}</label>
-                            {{ bf }}
-                            {% for error in bf.errors %}<p style="color:#8f2e45;font-size:.8rem;">{{ error }}</p>{% endfor %}
-                        </div>
+                        {% if nome_campo == "tipo_fezes_bristol" %}
+                            <div>
+                                <label>{{ bf.label|capfirst }}</label>
+                                <div class="bristol-grid">
+                                    {% for radio in bf %}
+                                        {% if radio.data.value %}
+                                            <label class="bristol-opcao">
+                                                {{ radio.tag }}
+                                                <img src="{{ bristol_imagens|get_item:radio.data.value }}" alt="{{ radio.choice_label }}">
+                                                <span>{{ radio.choice_label }}</span>
+                                            </label>
+                                        {% endif %}
+                                    {% endfor %}
+                                </div>
+                                {% for error in bf.errors %}<p style="color:#8f2e45;font-size:.8rem;">{{ error }}</p>{% endfor %}
+                            </div>
+                        {% else %}
+                            <div>
+                                <label for="{{ bf.id_for_label }}">{{ bf.label }}</label>
+                                {{ bf }}
+                                {% for error in bf.errors %}<p style="color:#8f2e45;font-size:.8rem;">{{ error }}</p>{% endfor %}
+                            </div>
+                        {% endif %}
                     {% endwith %}
                 {% endfor %}
                 {% if secao.satisfacao %}

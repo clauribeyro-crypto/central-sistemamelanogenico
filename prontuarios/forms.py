@@ -175,6 +175,7 @@ class AnamneseForm(forms.ModelForm):
         model = Anamnese
         fields = CAMPOS_ANAMNESE
         widgets = {
+            "tipo_fezes_bristol": forms.RadioSelect,
             **{campo: forms.Textarea(attrs={"rows": 3}) for campo in _CAMPOS_TEXTAREA},
             **{
                 campo: forms.NumberInput(attrs={"min": 0, "max": 10})

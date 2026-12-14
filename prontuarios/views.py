@@ -172,7 +172,7 @@ def anamnese(request, paciente_pk):
                 field.disabled = True
     return render(request, "prontuarios/anamnese_form.html", {
         "paciente": paciente, "form": form, "anamnese": instancia, "pode_editar": pode_editar,
-        "secoes": SECOES_ANAMNESE,
+        "secoes": SECOES_ANAMNESE, "bristol_imagens": _bristol_imagens(),
     })
 
 
@@ -242,6 +242,7 @@ def anamnese_publica(request, token):
 
     return render(request, "prontuarios/anamnese_publica.html", {
         "paciente": paciente, "form": form, "secoes": SECOES_ANAMNESE,
+        "bristol_imagens": _bristol_imagens(),
     })
 
 

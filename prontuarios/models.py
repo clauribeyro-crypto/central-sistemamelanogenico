@@ -86,6 +86,22 @@ def _campo_satisfacao(tema):
     )
 
 
+# Escala de Bristol (os 7 tipos de fezes) — texto baseado no material que a
+# clínica já usa com as pacientes presencialmente (ver aula "Tipos de
+# fezes"). Tipo 1-2 = prisão de ventre; 3-4 = normais (4 é o ideal);
+# 5-7 = trânsito rápido/diarreia. Usada tanto na Anamnese quanto na
+# AnamneseEvolucao.
+OPCOES_BRISTOL = [
+    ("1", "Tipo 1 — Bolinhas duras e separadas, como \"cocô de cabritinho\""),
+    ("2", "Tipo 2 — Forma de salsicha, mas cheia de grumos duros, como um cacho de uvas"),
+    ("3", "Tipo 3 — Forma de salsicha, com rachaduras na superfície"),
+    ("4", "Tipo 4 — Forma de salsicha ou cobra, lisa e macia (o ideal)"),
+    ("5", "Tipo 5 — Pedaços moles, com bordas bem definidas, saem com facilidade"),
+    ("6", "Tipo 6 — Pedaços pastosos, esfarrapados, com bordas irregulares"),
+    ("7", "Tipo 7 — Líquida, sem pedaços sólidos"),
+]
+
+
 # Estrutura única (usada pelo form e pelos templates) que organiza os ~140
 # campos da anamnese nas 15 seções da entrevista — cada seção some do form se
 # não tiver nenhum campo preenchido ainda, e a leitura na Ficha da Paciente
@@ -110,6 +126,7 @@ SECOES_ANAMNESE = [
     {
         "titulo": "Intestino / Digestão",
         "campos": [
+            "tipo_fezes_bristol",
             "frequencia_intestinal", "esforco_evacuatorio", "fezes_endurecidas_amolecidas",
             "eliminacao_incompleta", "diarreia", "alergia_alimentar", "distensao_abdominal",
             "gases", "arrotos", "azia_refluxo", "candidiase_repeticao",
@@ -282,6 +299,10 @@ class Anamnese(ModeloDaOrganizacao):
     satisfacao_pele = _campo_satisfacao("sua pele")
 
     # 4. Intestino / Digestão
+    tipo_fezes_bristol = models.CharField(
+        "qual desses tipos mais se parece com o que você tem feito ultimamente",
+        max_length=1, choices=OPCOES_BRISTOL, blank=True,
+    )
     frequencia_intestinal = _campo("frequência intestinal")
     esforco_evacuatorio = _campo("esforço evacuatório")
     fezes_endurecidas_amolecidas = _campo("fezes (endurecidas/amolecidas)")
@@ -490,11 +511,20 @@ class Anamnese(ModeloDaOrganizacao):
         for secao in SECOES_ANAMNESE:
             if secao["titulo"] == "Foto":
                 continue
-            itens = [
-                (self._meta.get_field(campo).verbose_name.capitalize(), valor)
-                for campo in secao["campos"]
-                if (valor := getattr(self, campo))
-            ]
+            itens = []
+            for campo in secao["campos"]:
+                valor = getattr(self, campo)
+                if not valor:
+                    continue
+                campo_obj = self._meta.get_field(campo)
+                rotulo = campo_obj.verbose_name.capitalize()
+                # Só tipo_fezes_bristol tem choices nesta seção por enquanto —
+                # resolve o rótulo bonito ("Tipo 4 — ...") em vez do valor
+                # cru salvo no banco ("4"), igual já é feito na comparação
+                # "antes x agora" da anamnese de evolução.
+                if campo_obj.choices:
+                    valor = dict(campo_obj.choices).get(valor, valor)
+                itens.append((rotulo, valor))
             if itens:
                 secoes.append({"titulo": secao["titulo"], "itens": itens})
         return secoes
@@ -517,21 +547,6 @@ _OPCOES_SIM_PARCIAL_NAO = [("SIM", "Sim"), ("PARCIAL", "Um pouco"), ("NAO", "Nã
 
 def _campo_sim_parcial_nao(label):
     return models.CharField(label, max_length=10, choices=_OPCOES_SIM_PARCIAL_NAO, blank=True)
-
-
-# Escala de Bristol (os 7 tipos de fezes) — texto baseado no material que a
-# clínica já usa com as pacientes presencialmente (ver aula "Tipos de
-# fezes"). Tipo 1-2 = prisão de ventre; 3-4 = normais (4 é o ideal);
-# 5-7 = trânsito rápido/diarreia.
-OPCOES_BRISTOL = [
-    ("1", "Tipo 1 — Bolinhas duras e separadas, como \"cocô de cabritinho\""),
-    ("2", "Tipo 2 — Forma de salsicha, mas cheia de grumos duros, como um cacho de uvas"),
-    ("3", "Tipo 3 — Forma de salsicha, com rachaduras na superfície"),
-    ("4", "Tipo 4 — Forma de salsicha ou cobra, lisa e macia (o ideal)"),
-    ("5", "Tipo 5 — Pedaços moles, com bordas bem definidas, saem com facilidade"),
-    ("6", "Tipo 6 — Pedaços pastosos, esfarrapados, com bordas irregulares"),
-    ("7", "Tipo 7 — Líquida, sem pedaços sólidos"),
-]
 
 
 # Únicas seções cujos campos usam os mesmos nomes (e o mesmo tipo de
@@ -867,6 +882,11 @@ class AnamneseEvolucao(ModeloDaOrganizacao):
                 campo_obj = self._meta.get_field(campo)
                 rotulo = campo_obj.verbose_name.capitalize()
                 valor_antes = getattr(anamnese, campo, "") if anamnese else ""
+                if campo_obj.choices:
+                    # Os dois modelos usam o mesmo conjunto de choices pra
+                    # esse campo (ex.: OPCOES_BRISTOL) — resolve o valor cru
+                    # salvo na primeira anamnese ("4") pro rótulo bonito.
+                    valor_antes = dict(campo_obj.choices).get(valor_antes, valor_antes)
                 rotulo_evolucao = dict(campo_obj.choices).get(valor_evolucao, valor_evolucao) if campo_obj.choices else valor_evolucao
                 linhas.append((rotulo, valor_antes, rotulo_evolucao))
             if linhas:
