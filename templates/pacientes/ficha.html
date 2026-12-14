@@ -363,6 +363,71 @@
                     <p style="margin-top:1rem;">Anamnese ainda não preenchida para esta paciente.</p>
                 {% endif %}
             </div>
+
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:.5rem;">
+                    <h2 style="margin:0;">Link de anamnese de evolução</h2>
+                </div>
+                <p style="font-size:.85rem; color:var(--text-muted); margin-top:.5rem;">Segunda anamnese, pra depois da modulação — acompanha a evolução em cima do que ela respondeu na primeira.</p>
+                {% if link_anamnese_evolucao_ativo %}
+                    <p style="font-size:.85rem; color:var(--text-muted);">Envie esse link pra paciente preencher, sem precisar de login:</p>
+                    <div style="display:flex; gap:.5rem; flex-wrap:wrap; align-items:center;">
+                        <input type="text" readonly value="{{ link_anamnese_evolucao_url }}" id="link-anamnese-evolucao-url" style="flex:1; min-width:220px; padding:.5rem; border-radius:8px; border:1px solid #ddd6ea;">
+                        <button type="button" class="btn btn-secondary" onclick="navigator.clipboard.writeText(document.getElementById('link-anamnese-evolucao-url').value); this.textContent='Copiado!';">Copiar link</button>
+                        <form method="post" action="{% url 'prontuarios:link_anamnese_evolucao_desativar' link_anamnese_evolucao_ativo.pk %}" onsubmit="return confirm('Desativar esse link? Ele para de funcionar pra paciente.');">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-secondary" style="color:#8f2e45;">Desativar</button>
+                        </form>
+                    </div>
+                {% else %}
+                    <form method="post" action="{% url 'prontuarios:link_anamnese_evolucao_criar' paciente.pk %}" style="margin-top:.5rem;">
+                        {% csrf_token %}
+                        <button class="btn" type="submit">Gerar link de anamnese de evolução</button>
+                    </form>
+                {% endif %}
+            </div>
+
+            <div class="card">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:.5rem;">
+                    <h2 style="margin:0;">Anamnese de evolução</h2>
+                    <div style="display:flex; gap:.5rem; flex-wrap:wrap;">
+                        {% if anamnese_evolucao %}
+                            <a class="btn btn-secondary" href="{% url 'prontuarios:anamnese_evolucao_imprimir' paciente.pk %}" target="_blank">Ver comparação / Exportar PDF</a>
+                        {% endif %}
+                        <a class="btn" href="{% url 'prontuarios:anamnese_evolucao' paciente.pk %}">
+                            {% if anamnese_evolucao %}Editar anamnese de evolução{% else %}+ Preencher anamnese de evolução{% endif %}
+                        </a>
+                    </div>
+                </div>
+                {% if anamnese_evolucao %}
+                    {% if anamnese_evolucao.satisfacoes_preenchidas %}
+                        <p style="font-size:.78rem; text-transform:uppercase; color:var(--text-muted); margin:1rem 0 .5rem;">Satisfação (0 a 10)</p>
+                        <div class="grid">
+                            {% for rotulo, nota in anamnese_evolucao.satisfacoes_preenchidas %}
+                                <div class="card stat" style="margin-bottom:0; border-left: 4px solid {% if nota >= 7 %}#3f9c6d{% elif nota >= 4 %}#d1a12e{% else %}#b3435c{% endif %};">
+                                    <div class="num">{{ nota }}/10</div>
+                                    <div class="rotulo">{{ rotulo }}</div>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+                    <div class="grid-2col" style="margin-top:1rem; align-items:start;">
+                        {% for secao in anamnese_evolucao.secoes_preenchidas %}
+                            <div class="card" style="margin-bottom:0;">
+                                <p style="font-size:.78rem; text-transform:uppercase; color:var(--text-muted); margin:0 0 .5rem;">{{ secao.titulo }}</p>
+                                <dl style="margin:0;">
+                                    {% for rotulo, valor in secao.itens %}
+                                        <dt><strong>{{ rotulo }}</strong></dt>
+                                        <dd>{{ valor|linebreaksbr }}</dd>
+                                    {% endfor %}
+                                </dl>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <p style="margin-top:1rem;">Anamnese de evolução ainda não preenchida para esta paciente.</p>
+                {% endif %}
+            </div>
             <div class="card">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:.5rem;">
                     <h2 style="margin:0;">Prontuário — histórico de atendimentos</h2>

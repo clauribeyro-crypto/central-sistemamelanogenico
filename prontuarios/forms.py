@@ -9,8 +9,8 @@ from agenda.models import Consulta
 from profissionais.models import Profissional
 
 from .models import (
-    SATISFACOES, SECOES_ANAMNESE, SECOES_CHECKIN, Anamnese, Atendimento, Documento, GravacaoConsulta,
-    RegistroEvolucao,
+    SATISFACOES, SECOES_ANAMNESE, SECOES_ANAMNESE_EVOLUCAO, SECOES_CHECKIN, Anamnese, AnamneseEvolucao,
+    Atendimento, Documento, GravacaoConsulta, RegistroEvolucao,
 )
 
 
@@ -39,6 +39,25 @@ CAMPOS_ANAMNESE = [
     for secao in SECOES_ANAMNESE
     for campo in secao["campos"] + ([secao["satisfacao"]] if secao["satisfacao"] else [])
 ]
+
+
+# Mesma lógica de CAMPOS_ANAMNESE, achatando campos + os dois campos abertos
+# (quando existirem) + satisfação de cada seção da anamnese de evolução.
+CAMPOS_ANAMNESE_EVOLUCAO = [
+    campo
+    for secao in SECOES_ANAMNESE_EVOLUCAO
+    for campo in (
+        secao["campos"]
+        + [c for c in secao["aberto"] if c]
+        + ([secao["satisfacao"]] if secao["satisfacao"] else [])
+    )
+]
+_CAMPOS_TEXTAREA_EVOLUCAO = (
+    "intestino_o_que_melhorou", "intestino_o_que_falta_melhorar",
+    "tireoide_o_que_melhorou", "tireoide_o_que_falta_melhorar",
+    "alimentacao_atual", "como_esta_se_sentindo",
+)
+_CAMPOS_SATISFACAO_EVOLUCAO = ("satisfacao_intestino_evolucao", "satisfacao_tireoide_evolucao", "satisfacao_geral_evolucao")
 
 _CAMPOS_TEXTAREA = (
     "tratamentos_anteriores", "rotina_matinal", "cirurgias_previas",
@@ -179,6 +198,26 @@ class AnamnesePublicaForm(AnamneseForm):
         # como a foto é tirada, sem travar o navegador numa câmera específica.
         self.fields["foto_rosto"].widget.attrs["capture"] = "environment"
         self.fields["foto_rosto"].widget.attrs["accept"] = "image/*"
+
+
+class AnamneseEvolucaoForm(forms.ModelForm):
+    """
+    Segunda anamnese — preenchida pela paciente depois da modulação, tanto
+    pelo link público quanto por um profissional na Ficha da Paciente. Sem
+    campo obrigatório (igual a AnamneseForm): a paciente pode deixar em
+    branco o que não quiser responder.
+    """
+
+    class Meta:
+        model = AnamneseEvolucao
+        fields = CAMPOS_ANAMNESE_EVOLUCAO
+        widgets = {
+            **{campo: forms.Textarea(attrs={"rows": 3}) for campo in _CAMPOS_TEXTAREA_EVOLUCAO},
+            **{
+                campo: forms.NumberInput(attrs={"min": 0, "max": 10})
+                for campo in _CAMPOS_SATISFACAO_EVOLUCAO
+            },
+        }
 
 
 class RegistroEvolucaoForm(forms.ModelForm):

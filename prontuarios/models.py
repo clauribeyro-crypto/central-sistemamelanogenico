@@ -500,6 +500,262 @@ class Anamnese(ModeloDaOrganizacao):
         return secoes
 
 
+_OPCOES_EVOLUCAO = [
+    ("MELHOROU", "Melhorou"),
+    ("IGUAL", "Continua igual"),
+    ("PIOROU", "Piorou"),
+    ("NAO_TINHA", "Não tinha esse sintoma"),
+]
+
+
+def _campo_evolucao(label):
+    return models.CharField(label, max_length=20, choices=_OPCOES_EVOLUCAO, blank=True)
+
+
+_OPCOES_SIM_PARCIAL_NAO = [("SIM", "Sim"), ("PARCIAL", "Um pouco"), ("NAO", "Não")]
+
+
+def _campo_sim_parcial_nao(label):
+    return models.CharField(label, max_length=10, choices=_OPCOES_SIM_PARCIAL_NAO, blank=True)
+
+
+# Únicas seções cujos campos usam os mesmos nomes (e o mesmo tipo de
+# resposta, por escolha) da Anamnese original — só essas entram no "antes x
+# agora" de AnamneseEvolucao.comparar_com_anamnese. As outras seções têm
+# campos próprios (medidas, texto livre) que não fazem sentido comparados
+# assim.
+SECOES_COMPARAVEIS_EVOLUCAO = ("Intestino / Digestão", "Tireoide / Energia")
+
+# Igual à SECOES_ANAMNESE: organiza os campos da anamnese de evolução nas
+# seções mostradas no form e na Ficha da Paciente. Os campos de "Intestino"
+# e "Tireoide / Energia" usam DE PROPÓSITO os mesmos nomes da Anamnese
+# original (ver AnamneseEvolucao) — é isso que permite mostrar lado a lado,
+# na Ficha da Paciente, o que a paciente respondeu antes e como ela diz que
+# está agora, sem precisar de uma tabela de correspondência separada.
+SECOES_ANAMNESE_EVOLUCAO = [
+    {
+        "titulo": "Intestino / Digestão",
+        "campos": [
+            "frequencia_intestinal", "esforco_evacuatorio", "fezes_endurecidas_amolecidas",
+            "eliminacao_incompleta", "diarreia", "alergia_alimentar", "distensao_abdominal",
+            "gases", "arrotos", "azia_refluxo", "candidiase_repeticao",
+            "infeccao_urinaria_repeticao", "apetite",
+        ],
+        "aberto": ("intestino_o_que_melhorou", "intestino_o_que_falta_melhorar"),
+        "satisfacao": "satisfacao_intestino_evolucao",
+    },
+    {
+        "titulo": "Tireoide / Energia",
+        "campos": [
+            "extremidades_frias", "pouco_suor_pos_treino", "marcas_dente_lingua", "unhas_fracas",
+            "queda_de_cabelo", "calcanhar_rachado", "falta_de_energia", "inchaco_retencao", "pele_ressecada",
+        ],
+        "aberto": ("tireoide_o_que_melhorou", "tireoide_o_que_falta_melhorar"),
+        "satisfacao": "satisfacao_tireoide_evolucao",
+    },
+    {
+        "titulo": "Alimentação",
+        "campos": ["desejo_doces_carboidratos"],
+        "aberto": ("alimentacao_atual", None),
+        "satisfacao": None,
+    },
+    {
+        "titulo": "Medidas e composição corporal",
+        "campos": ["peso_atual", "circunferencia_abdominal_atual", "desinchou", "perdeu_peso", "ganhou_massa_muscular"],
+        "aberto": (None, None),
+        "satisfacao": None,
+    },
+    {
+        "titulo": "Como você está se sentindo",
+        "campos": [],
+        "aberto": ("como_esta_se_sentindo", None),
+        "satisfacao": "satisfacao_geral_evolucao",
+    },
+]
+
+
+class AnamneseEvolucao(ModeloDaOrganizacao):
+    """
+    Segunda anamnese, preenchida pela paciente depois da modulação — pra
+    acompanhar a evolução em cima do que ela respondeu na primeira (ver
+    Anamnese). Mesma lógica de registro único por paciente (preencher de
+    novo atualiza o mesmo registro, não versiona).
+
+    Os campos de sintomas (Intestino e Tireoide/Energia) usam o mesmo nome
+    dos campos equivalentes da Anamnese, de propósito — é o que permite
+    comparar "antes" x "agora" lado a lado na Ficha da Paciente sem mapear
+    campo por campo à mão.
+    """
+
+    paciente = models.OneToOneField(
+        Paciente, on_delete=models.PROTECT, related_name="anamnese_evolucao"
+    )
+
+    # Intestino / Digestão
+    frequencia_intestinal = _campo_evolucao("frequência intestinal")
+    esforco_evacuatorio = _campo_evolucao("esforço evacuatório")
+    fezes_endurecidas_amolecidas = _campo_evolucao("fezes (endurecidas/amolecidas)")
+    eliminacao_incompleta = _campo_evolucao("eliminação incompleta")
+    diarreia = _campo_evolucao("diarreia")
+    alergia_alimentar = _campo_evolucao("alergia alimentar")
+    distensao_abdominal = _campo_evolucao("distensão abdominal")
+    gases = _campo_evolucao("gases")
+    arrotos = _campo_evolucao("arrotos")
+    azia_refluxo = _campo_evolucao("azia/refluxo")
+    candidiase_repeticao = _campo_evolucao("candidíase de repetição")
+    infeccao_urinaria_repeticao = _campo_evolucao("infecção urinária de repetição")
+    apetite = _campo_evolucao("apetite")
+    intestino_o_que_melhorou = _campo_texto("o que você percebeu que melhorou no seu intestino")
+    intestino_o_que_falta_melhorar = _campo_texto("o que você sente que ainda precisa melhorar no seu intestino")
+    satisfacao_intestino_evolucao = _campo_satisfacao(
+        "o quanto você sente que seu intestino melhorou desde a primeira anamnese"
+    )
+
+    # Tireoide / Energia
+    extremidades_frias = _campo_evolucao("extremidades frias")
+    pouco_suor_pos_treino = _campo_evolucao("pouco suor pós-treino")
+    marcas_dente_lingua = _campo_evolucao("marcas de dente na língua")
+    unhas_fracas = _campo_evolucao("unhas fracas")
+    queda_de_cabelo = _campo_evolucao("queda de cabelo")
+    calcanhar_rachado = _campo_evolucao("calcanhar rachado")
+    falta_de_energia = _campo_evolucao("falta de energia")
+    inchaco_retencao = _campo_evolucao("inchaço/retenção")
+    pele_ressecada = _campo_evolucao("pele ressecada")
+    tireoide_o_que_melhorou = _campo_texto("quais sintomas de tireoide/energia você percebeu que melhoraram")
+    tireoide_o_que_falta_melhorar = _campo_texto("quais sintomas de tireoide/energia ainda precisam melhorar")
+    satisfacao_tireoide_evolucao = _campo_satisfacao(
+        "o quanto você sente que sua energia melhorou desde a primeira anamnese"
+    )
+
+    # Alimentação
+    desejo_doces_carboidratos = _campo_evolucao("desejo por doces/carboidratos")
+    alimentacao_atual = _campo_texto("como está sua alimentação hoje, depois da modulação")
+
+    # Medidas e composição corporal
+    peso_atual = models.DecimalField("peso atual (kg)", max_digits=5, decimal_places=1, null=True, blank=True)
+    circunferencia_abdominal_atual = models.DecimalField(
+        "circunferência abdominal atual (cm)", max_digits=5, decimal_places=1, null=True, blank=True
+    )
+    desinchou = _campo_sim_parcial_nao("você sente que desinchou")
+    perdeu_peso = _campo_sim_parcial_nao("você sente que perdeu peso")
+    ganhou_massa_muscular = _campo_sim_parcial_nao("você sente que ganhou massa muscular")
+
+    # Fechamento
+    como_esta_se_sentindo = _campo_texto("como você está se sentindo diante de tudo que foi feito até agora")
+    satisfacao_geral_evolucao = _campo_satisfacao("sua evolução no geral desde que começou")
+
+    criado_em = models.DateTimeField(auto_now_add=True)
+    atualizado_em = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "anamnese de evolução"
+        verbose_name_plural = "anamneses de evolução"
+
+    def __str__(self):
+        return f"Anamnese de evolução de {self.paciente}"
+
+    @property
+    def satisfacoes_preenchidas(self):
+        campos = [
+            ("satisfacao_intestino_evolucao", "Intestino"),
+            ("satisfacao_tireoide_evolucao", "Tireoide / Energia"),
+            ("satisfacao_geral_evolucao", "Evolução geral"),
+        ]
+        return [
+            (rotulo, getattr(self, campo))
+            for campo, rotulo in campos
+            if getattr(self, campo) is not None
+        ]
+
+    @property
+    def secoes_preenchidas(self):
+        """
+        Mesmo formato de Anamnese.secoes_preenchidas, mas cada item já vem
+        com o rótulo certo (texto da opção escolhida, não o código salvo).
+        """
+        secoes = []
+        for secao in SECOES_ANAMNESE_EVOLUCAO:
+            itens = []
+            for campo in secao["campos"]:
+                valor_bruto = getattr(self, campo)
+                if not valor_bruto:
+                    continue
+                campo_obj = self._meta.get_field(campo)
+                rotulo = campo_obj.verbose_name.capitalize()
+                valor_exibido = dict(campo_obj.choices).get(valor_bruto, valor_bruto) if campo_obj.choices else valor_bruto
+                itens.append((rotulo, valor_exibido))
+            for campo_aberto in secao["aberto"]:
+                if campo_aberto and (valor := getattr(self, campo_aberto)):
+                    rotulo = self._meta.get_field(campo_aberto).verbose_name.capitalize()
+                    itens.append((rotulo, valor))
+            if itens:
+                secoes.append({"titulo": secao["titulo"], "itens": itens})
+        return secoes
+
+    def comparar_com_anamnese(self, anamnese):
+        """
+        Pra cada campo de sintoma que existe nos dois (Intestino e Tireoide/
+        Energia, que usam os mesmos nomes de campo de propósito), devolve
+        [{"titulo": secao, "linhas": [(rótulo, resposta na 1ª anamnese,
+        resposta na evolução), ...]}] — só quem respondeu algo na evolução
+        entra na lista. Uso exclusivo da Ficha da Paciente (tela interna);
+        o link público de preenchimento nunca chama isso, pra paciente não
+        ver a primeira anamnese enquanto preenche a segunda.
+        """
+        comparacao = []
+        for secao in SECOES_ANAMNESE_EVOLUCAO:
+            if secao["titulo"] not in SECOES_COMPARAVEIS_EVOLUCAO:
+                continue
+            linhas = []
+            for campo in secao["campos"]:
+                valor_evolucao = getattr(self, campo)
+                if not valor_evolucao:
+                    continue
+                rotulo = self._meta.get_field(campo).verbose_name.capitalize()
+                valor_antes = getattr(anamnese, campo, "") if anamnese else ""
+                rotulo_evolucao = dict(_OPCOES_EVOLUCAO).get(valor_evolucao, valor_evolucao)
+                linhas.append((rotulo, valor_antes, rotulo_evolucao))
+            if linhas:
+                comparacao.append({"titulo": secao["titulo"], "linhas": linhas})
+        peso_antes = anamnese.peso if anamnese else None
+        if peso_antes or self.peso_atual:
+            comparacao.append({
+                "titulo": "Peso",
+                "linhas": [("Peso (kg)", peso_antes, self.peso_atual)],
+            })
+        return comparacao
+
+
+class LinkAnamneseEvolucao(models.Model):
+    """Link público da anamnese de evolução — mesmo mecanismo de LinkAnamnese, pra não precisar de login."""
+
+    paciente = models.ForeignKey(Paciente, on_delete=models.CASCADE, related_name="links_anamnese_evolucao")
+    token = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
+    ativo = models.BooleanField(default=True)
+    criado_em = models.DateTimeField(auto_now_add=True)
+    criado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, blank=True, null=True
+    )
+    preenchido_em = models.DateTimeField(blank=True, null=True)
+
+    class Meta:
+        verbose_name = "link de anamnese de evolução"
+        verbose_name_plural = "links de anamnese de evolução"
+        ordering = ["-criado_em"]
+
+    def __str__(self):
+        return f"Link de anamnese de evolução de {self.paciente} ({'preenchido' if self.preenchido_em else 'pendente'})"
+
+    @property
+    def disponivel(self):
+        return self.ativo and not self.preenchido_em
+
+    def marcar_preenchido(self):
+        self.preenchido_em = timezone.now()
+        self.ativo = False
+        self.save(update_fields=["preenchido_em", "ativo"])
+
+
 class LinkAnamnese(models.Model):
     """
     Link público de preenchimento da anamnese — a paciente abre e responde

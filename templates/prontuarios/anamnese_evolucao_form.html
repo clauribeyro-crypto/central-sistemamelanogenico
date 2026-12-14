@@ -1,0 +1,79 @@
+{% extends "base.html" %}
+{% load anamnese_extras %}
+{% block title %}Anamnese de evolução · {{ paciente.nome }}{% endblock %}
+{% block content %}
+    <p>
+        <a href="{% url 'pacientes:ficha' paciente.pk %}?aba=anamnese">← Voltar à ficha da paciente</a>
+    </p>
+    <div class="card">
+        <h1>Anamnese de evolução — {{ paciente.nome }}</h1>
+        <p style="font-size:.85rem; color:var(--text-muted);">
+            Segunda anamnese, pra acompanhar a evolução depois da modulação. Sempre que der, mostramos ao lado o que
+            {{ paciente.nome }} respondeu na primeira anamnese — só você vê essa comparação, ela não aparece no link
+            que a paciente preenche.
+        </p>
+        {% if anamnese_evolucao and not pode_editar %}
+            <p style="font-size:.85rem; color:var(--text-muted);">
+                Só um administrador da clínica pode editar a anamnese de evolução já salva — você pode conferir o que foi registrado, mas não alterar.
+            </p>
+        {% endif %}
+    </div>
+    {% if form.errors %}
+        <div class="card" id="aviso-erro" style="background:#fbe8ee; border:1px solid #e0a8bb; color:#8f2e45; font-weight:600;">
+            ⚠️ Tem um ou mais campos que não foram salvos — veja os destacados em vermelho abaixo e corrija pra poder salvar.
+        </div>
+        <script>
+            document.getElementById("aviso-erro").scrollIntoView({ behavior: "smooth", block: "start" });
+        </script>
+    {% endif %}
+    <form method="post" class="acao" style="max-width:760px;">
+        {% csrf_token %}
+        {% for secao in secoes %}
+            <div class="card">
+                <h2>{{ secao.titulo }}</h2>
+                {% for nome_campo in secao.campos %}
+                    {% with bf=form|get_field:nome_campo valor_antes=anamnese_original|get_attr:nome_campo %}
+                        <div style="display:flex; gap:1rem; align-items:flex-end; flex-wrap:wrap; margin-bottom:.5rem;">
+                            <div style="flex:1; min-width:200px;">
+                                <label for="{{ bf.id_for_label }}">{{ bf.label|capfirst }}</label>
+                                {{ bf }}
+                                {% for error in bf.errors %}<p style="color:#8f2e45;font-size:.8rem;">{{ error }}</p>{% endfor %}
+                            </div>
+                            {% if valor_antes %}
+                                <div style="font-size:.78rem; color:var(--text-muted); max-width:220px;">
+                                    Antes: {{ valor_antes }}
+                                </div>
+                            {% endif %}
+                        </div>
+                    {% endwith %}
+                {% endfor %}
+                {% for nome_campo in secao.aberto %}
+                    {% if nome_campo %}
+                        {% with bf=form|get_field:nome_campo %}
+                            <div style="margin-bottom:.5rem;">
+                                <label for="{{ bf.id_for_label }}">{{ bf.label|capfirst }}</label>
+                                {{ bf }}
+                                {% for error in bf.errors %}<p style="color:#8f2e45;font-size:.8rem;">{{ error }}</p>{% endfor %}
+                            </div>
+                        {% endwith %}
+                    {% endif %}
+                {% endfor %}
+                {% if secao.satisfacao %}
+                    {% with bf=form|get_field:secao.satisfacao %}
+                        <div>
+                            <label for="{{ bf.id_for_label }}"><strong>{{ bf.label|capfirst }}</strong></label>
+                            {{ bf }}
+                            {% for error in bf.errors %}<p style="color:#8f2e45;font-size:.8rem;">{{ error }}</p>{% endfor %}
+                        </div>
+                    {% endwith %}
+                {% endif %}
+                {% if secao.titulo == "Medidas e composição corporal" and anamnese_original.peso %}
+                    <p style="font-size:.78rem; color:var(--text-muted); margin-top:.5rem;">Peso na primeira anamnese: {{ anamnese_original.peso }} kg</p>
+                {% endif %}
+            </div>
+        {% endfor %}
+        {% if not anamnese_evolucao or pode_editar %}
+            <button class="btn" type="submit">{% if anamnese_evolucao %}Salvar alterações{% else %}Salvar anamnese de evolução{% endif %}</button>
+        {% endif %}
+    </form>
+{% endblock %}

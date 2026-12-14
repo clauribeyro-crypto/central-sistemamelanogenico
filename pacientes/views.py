@@ -23,7 +23,7 @@ from programas.models import (
     Acompanhamento, ConsultaPrevista, CustoAcompanhamento, FaseModulacao, FotoEvolucao, KitPrevisto,
 )
 from prontuarios.forms import GravacaoConsultaForm
-from prontuarios.models import Anamnese, Documento
+from prontuarios.models import Anamnese, AnamneseEvolucao, Documento
 
 from .forms import AchadosPrimeiraConsultaForm, IniciarProtocoloForm, PacienteRapidoForm
 from .models import HistoricoFechamento, Paciente
@@ -470,6 +470,20 @@ def ficha(request, pk):
                 reverse("prontuarios:anamnese_publica", args=[contexto["link_anamnese_ativo"].token])
             )
         contexto["atendimentos"] = paciente.atendimentos.select_related("profissional").order_by("-data_hora")
+
+        # Segunda anamnese (evolução pós-modulação) — mesmo padrão da
+        # anamnese inicial, só que num link e registro separados.
+        contexto["anamnese_evolucao"] = AnamneseEvolucao.objects.filter(paciente=paciente).first()
+        contexto["link_anamnese_evolucao_ativo"] = paciente.links_anamnese_evolucao.filter(
+            ativo=True, preenchido_em__isnull=True
+        ).order_by("-criado_em").first()
+        if contexto["link_anamnese_evolucao_ativo"]:
+            contexto["link_anamnese_evolucao_url"] = request.build_absolute_uri(
+                reverse(
+                    "prontuarios:anamnese_evolucao_publica",
+                    args=[contexto["link_anamnese_evolucao_ativo"].token],
+                )
+            )
 
     if aba == "evolucao":
         contexto["link_checkin"] = getattr(paciente, "link_checkin", None)
