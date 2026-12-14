@@ -29,7 +29,7 @@ from .models import (
 
 
 @login_required
-@modulo_ativo_obrigatorio("modulo_programas_ativo", "Programas/Acompanhamento")
+@modulo_ativo_obrigatorio("modulo_programas_ativo", "PAP (Protocolo de Acompanhamento Personalizado)")
 def configuracoes(request):
     org = organizacao_do_usuario(request)
     aba = request.GET.get("aba", "tipos")
@@ -45,7 +45,7 @@ def configuracoes(request):
 
 
 @login_required
-@modulo_ativo_obrigatorio("modulo_programas_ativo", "Programas/Acompanhamento")
+@modulo_ativo_obrigatorio("modulo_programas_ativo", "PAP (Protocolo de Acompanhamento Personalizado)")
 def tipo_criar(request):
     org = organizacao_do_usuario(request)
     if request.method == "POST":
@@ -62,7 +62,7 @@ def tipo_criar(request):
 
 
 @login_required
-@modulo_ativo_obrigatorio("modulo_programas_ativo", "Programas/Acompanhamento")
+@modulo_ativo_obrigatorio("modulo_programas_ativo", "PAP (Protocolo de Acompanhamento Personalizado)")
 def tipo_editar(request, pk):
     org = organizacao_do_usuario(request)
     tipo = get_object_or_404(TipoConsulta, pk=pk, organizacao=org)
@@ -78,7 +78,7 @@ def tipo_editar(request, pk):
 
 
 @login_required
-@modulo_ativo_obrigatorio("modulo_programas_ativo", "Programas/Acompanhamento")
+@modulo_ativo_obrigatorio("modulo_programas_ativo", "PAP (Protocolo de Acompanhamento Personalizado)")
 def plano_criar(request):
     org = organizacao_do_usuario(request)
     if request.method == "POST":
@@ -95,7 +95,7 @@ def plano_criar(request):
 
 
 @login_required
-@modulo_ativo_obrigatorio("modulo_programas_ativo", "Programas/Acompanhamento")
+@modulo_ativo_obrigatorio("modulo_programas_ativo", "PAP (Protocolo de Acompanhamento Personalizado)")
 def plano_editar(request, pk):
     org = organizacao_do_usuario(request)
     plano = get_object_or_404(Programa, pk=pk, organizacao=org)
@@ -185,7 +185,7 @@ def reabrir_acompanhamento(request, pk):
 
 
 @login_required
-@modulo_ativo_obrigatorio("modulo_programas_ativo", "Programas/Acompanhamento")
+@modulo_ativo_obrigatorio("modulo_programas_ativo", "PAP (Protocolo de Acompanhamento Personalizado)")
 def acompanhamento_editar(request, pk):
     """
     Corrige valor/desconto/forma de pagamento/data de início de um

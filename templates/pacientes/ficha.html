@@ -17,10 +17,10 @@
                     {% endif %}
                 </p>
                 {% if acompanhamento %}
-                    <span class="badge">Programa: {{ acompanhamento.programa.nome }}</span>
+                    <span class="badge">PAP: {{ acompanhamento.programa.nome }}</span>
                     <span class="badge">{{ acompanhamento.get_status_display }}</span>
                 {% else %}
-                    <span class="badge">Sem programa ativo</span>
+                    <span class="badge">Sem PAP ativo</span>
                 {% endif %}
                 {% if usuario_e_administrador %}
                     <p style="margin-top:.6rem; display:flex; gap:1rem; align-items:center; flex-wrap:wrap;">
@@ -111,11 +111,11 @@
         {% elif paciente.organizacao.modulo_programas_ativo %}
             <div class="card">
                 {% if tem_algum_acompanhamento %}
-                    <p>Esta paciente não tem um acompanhamento ativo no momento — o histórico dos programas anteriores continua abaixo.</p>
-                    <a class="btn" href="{% url 'pacientes:iniciar_protocolo' paciente.pk %}">Iniciar novo protocolo de acompanhamento</a>
+                    <p>Esta paciente não tem um PAP ativo no momento — o histórico dos programas anteriores continua abaixo.</p>
+                    <a class="btn" href="{% url 'pacientes:iniciar_protocolo' paciente.pk %}">Iniciar novo PAP</a>
                 {% else %}
-                    <p>Esta paciente ainda não tem um programa de acompanhamento — as abas de anamnese, documentos e consultas já funcionam normalmente.</p>
-                    <a class="btn" href="{% url 'pacientes:iniciar_protocolo' paciente.pk %}">Iniciar protocolo de acompanhamento</a>
+                    <p>Esta paciente ainda não tem um PAP (Protocolo de Acompanhamento Personalizado) — as abas de anamnese, documentos e consultas já funcionam normalmente.</p>
+                    <a class="btn" href="{% url 'pacientes:iniciar_protocolo' paciente.pk %}">Iniciar PAP</a>
                 {% endif %}
 
                 {% if paciente.fechamento_descartado_em %}
@@ -152,7 +152,7 @@
             </div>
         {% else %}
             <div class="card">
-                <p>O módulo de Programas/Acompanhamento não está disponível pra sua organização.</p>
+                <p>O módulo de PAP (Protocolo de Acompanhamento Personalizado) não está disponível pra sua organização.</p>
             </div>
         {% endif %}
 
@@ -389,7 +389,10 @@
 
             <div class="card">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:.5rem;">
-                    <h2 style="margin:0;">Anamnese de evolução</h2>
+                    <div>
+                        <p style="font-size:.72rem; text-transform:uppercase; color:var(--text-muted); letter-spacing:.04em; margin:0;">Reavaliar · Ciclo de Evolução da Pele</p>
+                        <h2 style="margin:0;">Anamnese de evolução</h2>
+                    </div>
                     <div style="display:flex; gap:.5rem; flex-wrap:wrap;">
                         {% if anamnese_evolucao %}
                             <a class="btn btn-secondary" href="{% url 'prontuarios:anamnese_evolucao_imprimir' paciente.pk %}" target="_blank">Ver comparação / Exportar PDF</a>

@@ -114,7 +114,7 @@
                                 </form>
                             </td>
                             <td style="white-space:nowrap;">
-                                <a class="btn" style="padding:.3rem .6rem; font-size:.8rem;" href="{% url 'pacientes:iniciar_protocolo' item.paciente.pk %}">Iniciar protocolo</a>
+                                <a class="btn" style="padding:.3rem .6rem; font-size:.8rem;" href="{% url 'pacientes:iniciar_protocolo' item.paciente.pk %}">Iniciar PAP</a>
                                 <form method="post" action="{% url 'pacientes:descartar_fechamento' item.paciente.pk %}" style="display:inline;"
                                       onsubmit="this.querySelector('[name=motivo]').value = prompt('Por que {{ item.paciente.nome|escapejs }} não vai continuar? (fica registrado no histórico dela)', '') || ''; return true;">
                                     {% csrf_token %}

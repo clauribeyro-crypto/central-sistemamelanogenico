@@ -198,7 +198,7 @@ def lista(request):
 
 
 @login_required
-@modulo_ativo_obrigatorio("modulo_programas_ativo", "Programas/Acompanhamento")
+@modulo_ativo_obrigatorio("modulo_programas_ativo", "PAP (Protocolo de Acompanhamento Personalizado)")
 def fechamentos_por_mes(request):
     """
     Pacientes que fecharam tratamento, agrupadas pelo mês em que o
@@ -638,7 +638,7 @@ def achados_editar(request, pk):
 
 
 @login_required
-@modulo_ativo_obrigatorio("modulo_programas_ativo", "Programas/Acompanhamento")
+@modulo_ativo_obrigatorio("modulo_programas_ativo", "PAP (Protocolo de Acompanhamento Personalizado)")
 def iniciar_protocolo(request, pk):
     org = organizacao_do_usuario(request)
     paciente = get_object_or_404(Paciente, pk=pk, organizacao=org)
@@ -687,7 +687,7 @@ def iniciar_protocolo(request, pk):
 
 
 @login_required
-@modulo_ativo_obrigatorio("modulo_programas_ativo", "Programas/Acompanhamento")
+@modulo_ativo_obrigatorio("modulo_programas_ativo", "PAP (Protocolo de Acompanhamento Personalizado)")
 @require_POST
 def descartar_fechamento(request, pk):
     """Marca que a paciente decidiu não continuar após a consulta — tira ela da fila de fechamento."""
@@ -709,7 +709,7 @@ def descartar_fechamento(request, pk):
 
 
 @login_required
-@modulo_ativo_obrigatorio("modulo_programas_ativo", "Programas/Acompanhamento")
+@modulo_ativo_obrigatorio("modulo_programas_ativo", "PAP (Protocolo de Acompanhamento Personalizado)")
 @require_POST
 def reabrir_fechamento(request, pk):
     """Desfaz o 'não vai continuar' — a paciente volta a aparecer na fila de fechamento."""
@@ -727,7 +727,7 @@ def reabrir_fechamento(request, pk):
 
 
 @login_required
-@modulo_ativo_obrigatorio("modulo_programas_ativo", "Programas/Acompanhamento")
+@modulo_ativo_obrigatorio("modulo_programas_ativo", "PAP (Protocolo de Acompanhamento Personalizado)")
 @require_POST
 def salvar_oferta_consulta(request, pk):
     """Anotação rápida de quem atendeu: o que foi ofertado na consulta de diagnóstico — ajuda a planejar uma ação de retomada pra quem ainda não decidiu."""
@@ -743,7 +743,7 @@ def salvar_oferta_consulta(request, pk):
 
 
 @login_required
-@modulo_ativo_obrigatorio("modulo_programas_ativo", "Programas/Acompanhamento")
+@modulo_ativo_obrigatorio("modulo_programas_ativo", "PAP (Protocolo de Acompanhamento Personalizado)")
 @require_POST
 def salvar_limite_fila_fechamento(request):
     """Admin ajusta a partir de quantas pessoas na fila de fechamento o CRM de fechamento mostra um aviso."""
@@ -765,7 +765,7 @@ def salvar_limite_fila_fechamento(request):
 
 
 @login_required
-@modulo_ativo_obrigatorio("modulo_programas_ativo", "Programas/Acompanhamento")
+@modulo_ativo_obrigatorio("modulo_programas_ativo", "PAP (Protocolo de Acompanhamento Personalizado)")
 def crm_fechamento(request):
     """
     CRM separado do de leads: acompanha só quem já passou pela consulta de

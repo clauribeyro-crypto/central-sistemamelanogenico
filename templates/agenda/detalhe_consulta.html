@@ -39,7 +39,7 @@
         <div style="display:flex; gap:.5rem; flex-wrap:wrap; margin-top:1rem;">
             <a class="btn btn-secondary" href="{% url 'pacientes:ficha' consulta.paciente.pk %}">Ver ficha da paciente</a>
             {% if not consulta.paciente.acompanhamento_atual %}
-                <a class="btn" href="{% url 'pacientes:iniciar_protocolo' consulta.paciente.pk %}">Iniciar protocolo de acompanhamento</a>
+                <a class="btn" href="{% url 'pacientes:iniciar_protocolo' consulta.paciente.pk %}">Iniciar PAP</a>
             {% endif %}
             {% if consulta.status == "AGENDADA" or consulta.status == "CONFIRMADA" %}
                 <form method="post">

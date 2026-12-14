@@ -1,9 +1,9 @@
 {% extends "base.html" %}
-{% block title %}Iniciar protocolo · {{ paciente.nome }}{% endblock %}
+{% block title %}Iniciar PAP · {{ paciente.nome }}{% endblock %}
 {% block content %}
     <p><a href="{% url 'pacientes:ficha' paciente.pk %}">← Voltar</a></p>
     <div class="card">
-        <h1>Iniciar protocolo de acompanhamento — {{ paciente.nome }}</h1>
+        <h1>Iniciar PAP (Protocolo de Acompanhamento Personalizado) — {{ paciente.nome }}</h1>
         <form method="post" class="acao">
             {% csrf_token %}
             {% for field in form %}
@@ -14,7 +14,7 @@
                     {% for error in field.errors %}<p style="color:#8f2e45;font-size:.8rem;">{{ error }}</p>{% endfor %}
                 </div>
             {% endfor %}
-            <button class="btn" type="submit">Iniciar protocolo</button>
+            <button class="btn" type="submit">Iniciar PAP</button>
         </form>
     </div>
     <script>

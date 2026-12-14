@@ -7,10 +7,14 @@
     </p>
     <div class="card">
         <h1>Anamnese de evolução — {{ paciente.nome }}</h1>
+        <p style="font-size:.78rem; text-transform:uppercase; color:var(--accent-soft-text, var(--text-muted)); letter-spacing:.04em; margin:0 0 .4rem;">
+            Reavaliar · Ciclo de Evolução da Pele
+        </p>
         <p style="font-size:.85rem; color:var(--text-muted);">
-            Segunda anamnese, pra acompanhar a evolução depois da modulação. Sempre que der, mostramos ao lado o que
-            {{ paciente.nome }} respondeu na primeira anamnese — só você vê essa comparação, ela não aparece no link
-            que a paciente preenche.
+            Segunda anamnese, pra acompanhar a evolução depois da modulação — é o momento de "Reavaliar" do Ciclo de
+            Evolução da Pele: interpretar os registros diários junto com essa reavaliação estruturada. Sempre que der,
+            mostramos ao lado o que {{ paciente.nome }} respondeu na primeira anamnese — só você vê essa comparação,
+            ela não aparece no link que a paciente preenche.
         </p>
         {% if anamnese_evolucao and not pode_editar %}
             <p style="font-size:.85rem; color:var(--text-muted);">
