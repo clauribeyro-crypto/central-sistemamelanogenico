@@ -54,6 +54,10 @@
         .campo:has(.erro) input, .campo:has(.erro) textarea, .campo:has(.erro) select {
             border-color: #8f2e45;
         }
+        .nota {
+            background: var(--accent-soft); color: var(--accent-soft-text); font-weight: 600;
+            font-size: .85rem; padding: .6rem .8rem; border-radius: 8px; margin: 0 0 .7rem; line-height: 1.5;
+        }
     </style>
 </head>
 <body>
@@ -72,6 +76,12 @@
             <div class="card">
                 <h2>{{ secao.titulo }}</h2>
                 {% for nome_campo in secao.campos %}
+                    {% if nome_campo == "tipo_fezes_bristol" %}
+                        <p class="nota">
+                            💩 Pense no que você tem feito ultimamente e escolha o tipo mais parecido.<br>
+                            Tipos 1 e 2: intestino preso · Tipos 3 e 4: normais (4 é o ideal) · Tipos 5 a 7: trânsito rápido/diarreia.
+                        </p>
+                    {% endif %}
                     {% with bf=form|get_field:nome_campo %}
                         <div class="campo">
                             <label for="{{ bf.id_for_label }}">{{ bf.label|capfirst }}</label>

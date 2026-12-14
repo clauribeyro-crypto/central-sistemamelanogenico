@@ -32,6 +32,11 @@
             <div class="card">
                 <h2>{{ secao.titulo }}</h2>
                 {% for nome_campo in secao.campos %}
+                    {% if nome_campo == "tipo_fezes_bristol" %}
+                        <p style="font-size:.8rem; color:var(--text-muted); margin:0 0 .6rem;">
+                            Tipos 1 e 2: intestino preso · Tipos 3 e 4: normais (4 é o ideal) · Tipos 5 a 7: trânsito rápido/diarreia.
+                        </p>
+                    {% endif %}
                     {% with bf=form|get_field:nome_campo valor_antes=anamnese_original|get_attr:nome_campo %}
                         <div style="display:flex; gap:1rem; align-items:flex-end; flex-wrap:wrap; margin-bottom:.5rem;">
                             <div style="flex:1; min-width:200px;">
