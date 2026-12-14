@@ -539,7 +539,10 @@ OPCOES_BRISTOL = [
 # agora" de AnamneseEvolucao.comparar_com_anamnese. As outras seções têm
 # campos próprios (medidas, texto livre) que não fazem sentido comparados
 # assim.
-SECOES_COMPARAVEIS_EVOLUCAO = ("Intestino / Digestão", "Pele", "Tireoide / Energia")
+SECOES_COMPARAVEIS_EVOLUCAO = (
+    "Intestino / Digestão", "Pele", "Fígado", "Tireoide / Energia", "Sono", "Saúde mental",
+    "Hormônios e metabolismo",
+)
 
 # Igual à SECOES_ANAMNESE: organiza os campos da anamnese de evolução nas
 # seções mostradas no form e na Ficha da Paciente. Os campos de "Intestino"
@@ -574,6 +577,41 @@ SECOES_ANAMNESE_EVOLUCAO = [
         ],
         "aberto": ("tireoide_o_que_melhorou", "tireoide_o_que_falta_melhorar"),
         "satisfacao": "satisfacao_tireoide_evolucao",
+    },
+    {
+        "titulo": "Fígado",
+        "campos": [
+            "acorda_enjoada", "saburra_amarelada", "desperta_madrugada", "mau_cheiro_suor_forte",
+            "sede_excessiva", "gosto_metalico", "dor_de_cabeca", "fadiga",
+            "multiplas_alergias", "zumbido_vertigem",
+        ],
+        "aberto": ("figado_o_que_melhorou", "figado_o_que_falta_melhorar"),
+        "satisfacao": "satisfacao_figado_evolucao",
+    },
+    {
+        "titulo": "Sono",
+        "campos": [
+            "qualidade_sono", "horas_dormidas", "horario_dormir", "horario_acordar", "insonia",
+            "despertares_noturnos", "sono_agitado_superficial", "acorda_cansada",
+        ],
+        "aberto": ("sono_o_que_melhorou", "sono_o_que_falta_melhorar"),
+        "satisfacao": "satisfacao_sono_evolucao",
+    },
+    {
+        "titulo": "Saúde mental",
+        "campos": [
+            "ansiedade", "estresse", "irritabilidade", "mau_humor_raiva", "depressao_tristeza",
+            "foco_concentracao", "memoria", "descontrole_alimentar", "vicio_em_doce",
+            "baixa_libido_saude_mental", "uso_medicamentos_controlados",
+        ],
+        "aberto": ("saude_mental_o_que_melhorou", "saude_mental_o_que_falta_melhorar"),
+        "satisfacao": "satisfacao_emocional_evolucao",
+    },
+    {
+        "titulo": "Hormônios e metabolismo",
+        "campos": ["tpm", "fluxo_menstrual", "baixa_libido_hormonal", "gordura_localizada", "celulite"],
+        "aberto": ("hormonal_o_que_melhorou", "hormonal_o_que_falta_melhorar"),
+        "satisfacao": "satisfacao_hormonal_evolucao",
     },
     {
         "titulo": "Alimentação",
@@ -673,6 +711,68 @@ class AnamneseEvolucao(ModeloDaOrganizacao):
         "o quanto você sente que sua energia melhorou desde a primeira anamnese"
     )
 
+    # Fígado
+    acorda_enjoada = _campo_evolucao("acorda enjoada")
+    saburra_amarelada = _campo_evolucao("saburra amarelada")
+    desperta_madrugada = _campo_evolucao("desperta entre 2h e 3h da manhã")
+    mau_cheiro_suor_forte = _campo_evolucao("mau cheiro / suor forte")
+    sede_excessiva = _campo_evolucao("sede excessiva")
+    gosto_metalico = _campo_evolucao("gosto metálico")
+    dor_de_cabeca = _campo_evolucao("dor de cabeça")
+    fadiga = _campo_evolucao("fadiga")
+    multiplas_alergias = _campo_evolucao("múltiplas alergias")
+    zumbido_vertigem = _campo_evolucao("zumbido/vertigem")
+    figado_o_que_melhorou = _campo_texto("o que você percebeu que melhorou nessa área")
+    figado_o_que_falta_melhorar = _campo_texto("o que você sente que ainda precisa melhorar nessa área")
+    satisfacao_figado_evolucao = _campo_satisfacao(
+        "o quanto você sente que sua disposição e bem-estar geral melhoraram desde a primeira anamnese"
+    )
+
+    # Sono
+    qualidade_sono = _campo_evolucao("qualidade do sono")
+    horas_dormidas = _campo("horas dormidas agora", max_length=50)
+    horario_dormir = _campo("horário de dormir agora", max_length=50)
+    horario_acordar = _campo("horário de acordar agora", max_length=50)
+    insonia = _campo_evolucao("insônia")
+    despertares_noturnos = _campo_evolucao("despertares noturnos")
+    sono_agitado_superficial = _campo_evolucao("sono agitado/superficial")
+    acorda_cansada = _campo_evolucao("acorda cansada")
+    sono_o_que_melhorou = _campo_texto("o que você percebeu que melhorou no seu sono")
+    sono_o_que_falta_melhorar = _campo_texto("o que você sente que ainda precisa melhorar no seu sono")
+    satisfacao_sono_evolucao = _campo_satisfacao(
+        "o quanto você sente que seu sono melhorou desde a primeira anamnese"
+    )
+
+    # Saúde mental
+    ansiedade = _campo_evolucao("ansiedade")
+    estresse = _campo_evolucao("estresse")
+    irritabilidade = _campo_evolucao("irritabilidade")
+    mau_humor_raiva = _campo_evolucao("mau humor/raiva")
+    depressao_tristeza = _campo_evolucao("depressão/tristeza")
+    foco_concentracao = _campo_evolucao("foco/concentração")
+    memoria = _campo_evolucao("memória")
+    descontrole_alimentar = _campo_evolucao("descontrole alimentar")
+    vicio_em_doce = _campo_evolucao("vício em doce")
+    baixa_libido_saude_mental = _campo_evolucao("baixa libido")
+    uso_medicamentos_controlados = _campo("uso de medicamentos controlados agora", max_length=150)
+    saude_mental_o_que_melhorou = _campo_texto("o que você percebeu que melhorou no seu equilíbrio emocional")
+    saude_mental_o_que_falta_melhorar = _campo_texto("o que você sente que ainda precisa melhorar no seu equilíbrio emocional")
+    satisfacao_emocional_evolucao = _campo_satisfacao(
+        "o quanto você sente que seu equilíbrio emocional melhorou desde a primeira anamnese"
+    )
+
+    # Hormônios e metabolismo
+    tpm = _campo_evolucao("TPM")
+    fluxo_menstrual = _campo_evolucao("fluxo menstrual")
+    baixa_libido_hormonal = _campo_evolucao("baixa libido")
+    gordura_localizada = _campo_evolucao("gordura localizada")
+    celulite = _campo_evolucao("celulite")
+    hormonal_o_que_melhorou = _campo_texto("o que você percebeu que melhorou nessa área")
+    hormonal_o_que_falta_melhorar = _campo_texto("o que você sente que ainda precisa melhorar nessa área")
+    satisfacao_hormonal_evolucao = _campo_satisfacao(
+        "o quanto você sente que seu equilíbrio hormonal melhorou desde a primeira anamnese"
+    )
+
     # Alimentação
     desejo_doces_carboidratos = _campo_evolucao("desejo por doces/carboidratos")
     alimentacao_atual = _campo_texto("como está sua alimentação hoje, depois da modulação")
@@ -704,7 +804,12 @@ class AnamneseEvolucao(ModeloDaOrganizacao):
     def satisfacoes_preenchidas(self):
         campos = [
             ("satisfacao_intestino_evolucao", "Intestino"),
+            ("satisfacao_pele_evolucao", "Pele"),
+            ("satisfacao_figado_evolucao", "Fígado"),
             ("satisfacao_tireoide_evolucao", "Tireoide / Energia"),
+            ("satisfacao_sono_evolucao", "Sono"),
+            ("satisfacao_emocional_evolucao", "Equilíbrio emocional"),
+            ("satisfacao_hormonal_evolucao", "Equilíbrio hormonal"),
             ("satisfacao_geral_evolucao", "Evolução geral"),
         ]
         return [

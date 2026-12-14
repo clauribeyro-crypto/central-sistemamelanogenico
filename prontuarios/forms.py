@@ -55,12 +55,17 @@ CAMPOS_ANAMNESE_EVOLUCAO = [
 _CAMPOS_TEXTAREA_EVOLUCAO = (
     "intestino_o_que_melhorou", "intestino_o_que_falta_melhorar",
     "pele_o_que_melhorou", "pele_o_que_falta_melhorar",
+    "figado_o_que_melhorou", "figado_o_que_falta_melhorar",
     "tireoide_o_que_melhorou", "tireoide_o_que_falta_melhorar",
+    "sono_o_que_melhorou", "sono_o_que_falta_melhorar",
+    "saude_mental_o_que_melhorou", "saude_mental_o_que_falta_melhorar",
+    "hormonal_o_que_melhorou", "hormonal_o_que_falta_melhorar",
     "alimentacao_atual", "como_esta_se_sentindo",
 )
 _CAMPOS_SATISFACAO_EVOLUCAO = (
-    "satisfacao_intestino_evolucao", "satisfacao_pele_evolucao",
-    "satisfacao_tireoide_evolucao", "satisfacao_geral_evolucao",
+    "satisfacao_intestino_evolucao", "satisfacao_pele_evolucao", "satisfacao_figado_evolucao",
+    "satisfacao_tireoide_evolucao", "satisfacao_sono_evolucao", "satisfacao_emocional_evolucao",
+    "satisfacao_hormonal_evolucao", "satisfacao_geral_evolucao",
 )
 
 _CAMPOS_TEXTAREA = (
