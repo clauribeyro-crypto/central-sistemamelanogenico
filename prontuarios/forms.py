@@ -224,6 +224,7 @@ class AnamneseEvolucaoForm(forms.ModelForm):
         model = AnamneseEvolucao
         fields = CAMPOS_ANAMNESE_EVOLUCAO
         widgets = {
+            "tipo_fezes_bristol": forms.RadioSelect,
             **{campo: forms.Textarea(attrs={"rows": 3}) for campo in _CAMPOS_TEXTAREA_EVOLUCAO},
             **{
                 campo: forms.NumberInput(attrs={"min": 0, "max": 10})

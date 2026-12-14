@@ -2,6 +2,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.db.models import Q
 from django.shortcuts import get_object_or_404, redirect, render
+from django.templatetags.static import static
 from django.urls import reverse
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -21,6 +22,11 @@ from .models import (
     LinkCheckin, RegistroEvolucao,
 )
 from .services_ia import ServicoIAIndisponivel, processar_gravacao
+
+# Fotos reais (tiradas da apostila "Tipos de fezes" da própria clínica) pra
+# mostrar ao lado de cada opção da escala de Bristol — a paciente reconhece
+# visualmente em vez de precisar interpretar só o texto.
+BRISTOL_IMAGENS = {str(n): static(f"prontuarios/bristol/tipo{n}.jpg") for n in range(1, 8)}
 
 
 @login_required
@@ -262,7 +268,7 @@ def anamnese_evolucao(request, paciente_pk):
                 field.disabled = True
     return render(request, "prontuarios/anamnese_evolucao_form.html", {
         "paciente": paciente, "form": form, "anamnese_evolucao": instancia, "pode_editar": pode_editar,
-        "secoes": SECOES_ANAMNESE_EVOLUCAO,
+        "secoes": SECOES_ANAMNESE_EVOLUCAO, "bristol_imagens": BRISTOL_IMAGENS,
         # Mostrada só aqui (tela interna, exige login) — nunca no link
         # público que a própria paciente preenche, ver anamnese_evolucao_publica.
         "anamnese_original": Anamnese.objects.filter(paciente=paciente).first(),
@@ -345,6 +351,7 @@ def anamnese_evolucao_publica(request, token):
 
     return render(request, "prontuarios/anamnese_evolucao_publica.html", {
         "paciente": paciente, "form": form, "secoes": SECOES_ANAMNESE_EVOLUCAO,
+        "bristol_imagens": BRISTOL_IMAGENS,
     })
 
 
