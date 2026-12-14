@@ -54,10 +54,14 @@ CAMPOS_ANAMNESE_EVOLUCAO = [
 ]
 _CAMPOS_TEXTAREA_EVOLUCAO = (
     "intestino_o_que_melhorou", "intestino_o_que_falta_melhorar",
+    "pele_o_que_melhorou", "pele_o_que_falta_melhorar",
     "tireoide_o_que_melhorou", "tireoide_o_que_falta_melhorar",
     "alimentacao_atual", "como_esta_se_sentindo",
 )
-_CAMPOS_SATISFACAO_EVOLUCAO = ("satisfacao_intestino_evolucao", "satisfacao_tireoide_evolucao", "satisfacao_geral_evolucao")
+_CAMPOS_SATISFACAO_EVOLUCAO = (
+    "satisfacao_intestino_evolucao", "satisfacao_pele_evolucao",
+    "satisfacao_tireoide_evolucao", "satisfacao_geral_evolucao",
+)
 
 _CAMPOS_TEXTAREA = (
     "tratamentos_anteriores", "rotina_matinal", "cirurgias_previas",
@@ -126,6 +130,32 @@ class AtendimentoForm(forms.ModelForm):
         self.fields["consulta"].help_text = "Opcional — vincule à consulta agendada que originou este atendimento."
 
 
+def _converter_para_jpeg_se_necessario(foto):
+    """
+    iPhone manda foto em HEIC por padrão quando a pessoa escolhe da galeria
+    (em vez de tirar na hora pela câmera) — o Pillow já consegue abrir esse
+    formato (ver ProntuariosConfig.ready), mas a maioria dos navegadores não
+    exibe HEIC direto. Sem converter aqui, o envio passa a funcionar só pra
+    travar de novo depois, na hora de ver a foto na ficha da paciente.
+    Usada por qualquer campo de foto do app (anamnese inicial e de evolução).
+    """
+    if not isinstance(foto, UploadedFile):
+        return foto  # nada novo enviado agora — mantém o que já estava
+    try:
+        imagem = Image.open(foto)
+        formato = imagem.format
+    except Exception:
+        return foto  # não é uma imagem válida — o ImageField cuida do erro
+    if formato in ("JPEG", "PNG", "WEBP"):
+        foto.seek(0)
+        return foto
+    imagem = imagem.convert("RGB")
+    buffer = io.BytesIO()
+    imagem.save(buffer, format="JPEG", quality=90)
+    nome = (foto.name or "foto").rsplit(".", 1)[0] + ".jpg"
+    return ContentFile(buffer.getvalue(), name=nome)
+
+
 class AnamneseForm(forms.ModelForm):
     peso = DecimalVirgulaField(
         label="peso (kg)", max_digits=5, decimal_places=1, required=False,
@@ -149,30 +179,7 @@ class AnamneseForm(forms.ModelForm):
         }
 
     def clean_foto_rosto(self):
-        """
-        iPhone manda foto em HEIC por padrão quando a paciente escolhe da
-        galeria (em vez de tirar na hora pela câmera) — o Pillow já consegue
-        abrir esse formato (ver ProntuariosConfig.ready), mas a maioria dos
-        navegadores não exibe HEIC direto. Sem converter aqui, o envio passa
-        a funcionar só pra travar de novo depois, na hora de ver a foto na
-        ficha da paciente.
-        """
-        foto = self.cleaned_data.get("foto_rosto")
-        if not isinstance(foto, UploadedFile):
-            return foto  # nada novo enviado agora — mantém o que já estava
-        try:
-            imagem = Image.open(foto)
-            formato = imagem.format
-        except Exception:
-            return foto  # não é uma imagem válida — o ImageField cuida do erro
-        if formato in ("JPEG", "PNG", "WEBP"):
-            foto.seek(0)
-            return foto
-        imagem = imagem.convert("RGB")
-        buffer = io.BytesIO()
-        imagem.save(buffer, format="JPEG", quality=90)
-        nome = (foto.name or "foto").rsplit(".", 1)[0] + ".jpg"
-        return ContentFile(buffer.getvalue(), name=nome)
+        return _converter_para_jpeg_se_necessario(self.cleaned_data.get("foto_rosto"))
 
 
 # Campos que viram obrigatórios só no preenchimento público (ver
@@ -218,6 +225,16 @@ class AnamneseEvolucaoForm(forms.ModelForm):
                 for campo in _CAMPOS_SATISFACAO_EVOLUCAO
             },
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Sem "capture": de propósito, ao contrário da foto da anamnese
+        # inicial — aqui a paciente pode enviar uma foto que já tenha, não
+        # precisa tirar na hora.
+        self.fields["foto_depois"].widget.attrs["accept"] = "image/*"
+
+    def clean_foto_depois(self):
+        return _converter_para_jpeg_se_necessario(self.cleaned_data.get("foto_depois"))
 
 
 class RegistroEvolucaoForm(forms.ModelForm):

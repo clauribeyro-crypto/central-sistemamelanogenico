@@ -30,7 +30,7 @@
             document.getElementById("aviso-erro").scrollIntoView({ behavior: "smooth", block: "start" });
         </script>
     {% endif %}
-    <form method="post" class="acao" style="max-width:760px;">
+    <form method="post" enctype="multipart/form-data" class="acao" style="max-width:760px;">
         {% csrf_token %}
         {% for secao in secoes %}
             <div class="card">
@@ -41,6 +41,10 @@
                             Tipos 1 e 2: intestino preso · Tipos 3 e 4: normais (4 é o ideal) · Tipos 5 a 7: trânsito rápido/diarreia.
                         </p>
                     {% endif %}
+                    {% if nome_campo == "foto_depois" and anamnese_original.foto_rosto %}
+                        <p style="font-size:.8rem; color:var(--text-muted); margin:0 0 .5rem;">Foto da primeira anamnese, pra comparar:</p>
+                        <p style="margin:0 0 .8rem;"><a href="{{ anamnese_original.foto_rosto.url }}" target="_blank"><img src="{{ anamnese_original.foto_rosto.url }}" alt="Foto da primeira anamnese" style="max-width:140px; border-radius:8px;"></a></p>
+                    {% endif %}
                     {% with bf=form|get_field:nome_campo valor_antes=anamnese_original|get_attr:nome_campo %}
                         <div style="display:flex; gap:1rem; align-items:flex-end; flex-wrap:wrap; margin-bottom:.5rem;">
                             <div style="flex:1; min-width:200px;">
@@ -48,7 +52,7 @@
                                 {{ bf }}
                                 {% for error in bf.errors %}<p style="color:#8f2e45;font-size:.8rem;">{{ error }}</p>{% endfor %}
                             </div>
-                            {% if valor_antes %}
+                            {% if valor_antes and nome_campo != "foto_depois" %}
                                 <div style="font-size:.78rem; color:var(--text-muted); max-width:220px;">
                                     Antes: {{ valor_antes }}
                                 </div>

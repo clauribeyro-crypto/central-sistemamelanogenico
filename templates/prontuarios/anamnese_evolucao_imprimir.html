@@ -26,6 +26,10 @@
             padding: .6rem 1rem; font-size: .9rem; font-weight: 600; cursor: pointer;
         }
         .btn-imprimir:hover { background: #6a4aa8; }
+        .fotos-comparacao { display: flex; gap: 1.5rem; justify-content: center; margin-bottom: 1.5rem; flex-wrap: wrap; }
+        .fotos-comparacao figure { margin: 0; text-align: center; }
+        .fotos-comparacao img { max-width: 160px; border-radius: 10px; }
+        .fotos-comparacao figcaption { font-size: .78rem; color: var(--text-muted); margin-top: .4rem; }
         .satisfacoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .7rem; margin-bottom: 1.5rem; }
         .satisfacao-item {
             background: var(--card-bg); border-radius: 10px; padding: .8rem 1rem;
@@ -61,6 +65,17 @@
             </div>
             <button class="btn-imprimir no-print" onclick="window.print();">Imprimir / Salvar PDF</button>
         </div>
+
+        {% if anamnese_original.foto_rosto or anamnese_evolucao.foto_depois %}
+            <div class="fotos-comparacao">
+                {% if anamnese_original.foto_rosto %}
+                    <figure><img src="{{ anamnese_original.foto_rosto.url }}" alt="Foto da primeira anamnese"><figcaption>Antes</figcaption></figure>
+                {% endif %}
+                {% if anamnese_evolucao.foto_depois %}
+                    <figure><img src="{{ anamnese_evolucao.foto_depois.url }}" alt="Foto atual"><figcaption>Agora</figcaption></figure>
+                {% endif %}
+            </div>
+        {% endif %}
 
         {% if anamnese_evolucao.satisfacoes_preenchidas %}
             <div class="satisfacoes">

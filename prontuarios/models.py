@@ -539,7 +539,7 @@ OPCOES_BRISTOL = [
 # agora" de AnamneseEvolucao.comparar_com_anamnese. As outras seções têm
 # campos próprios (medidas, texto livre) que não fazem sentido comparados
 # assim.
-SECOES_COMPARAVEIS_EVOLUCAO = ("Intestino / Digestão", "Tireoide / Energia")
+SECOES_COMPARAVEIS_EVOLUCAO = ("Intestino / Digestão", "Pele", "Tireoide / Energia")
 
 # Igual à SECOES_ANAMNESE: organiza os campos da anamnese de evolução nas
 # seções mostradas no form e na Ficha da Paciente. Os campos de "Intestino"
@@ -561,6 +561,12 @@ SECOES_ANAMNESE_EVOLUCAO = [
         "satisfacao": "satisfacao_intestino_evolucao",
     },
     {
+        "titulo": "Pele",
+        "campos": ["acne", "rosacea", "melasma"],
+        "aberto": ("pele_o_que_melhorou", "pele_o_que_falta_melhorar"),
+        "satisfacao": "satisfacao_pele_evolucao",
+    },
+    {
         "titulo": "Tireoide / Energia",
         "campos": [
             "extremidades_frias", "pouco_suor_pos_treino", "marcas_dente_lingua", "unhas_fracas",
@@ -578,6 +584,12 @@ SECOES_ANAMNESE_EVOLUCAO = [
     {
         "titulo": "Medidas e composição corporal",
         "campos": ["peso_atual", "circunferencia_abdominal_atual", "desinchou", "perdeu_peso", "ganhou_massa_muscular"],
+        "aberto": (None, None),
+        "satisfacao": None,
+    },
+    {
+        "titulo": "Foto",
+        "campos": ["foto_depois"],
         "aberto": (None, None),
         "satisfacao": None,
     },
@@ -629,6 +641,20 @@ class AnamneseEvolucao(ModeloDaOrganizacao):
     intestino_o_que_falta_melhorar = _campo_texto("o que você sente que ainda precisa melhorar no seu intestino")
     satisfacao_intestino_evolucao = _campo_satisfacao(
         "o quanto você sente que seu intestino melhorou desde a primeira anamnese"
+    )
+
+    # Pele
+    acne = _campo_evolucao("acne")
+    rosacea = _campo_evolucao("rosácea")
+    melasma = _campo_evolucao("melasma")
+    pele_o_que_melhorou = _campo_texto("o que você percebeu que melhorou na sua pele")
+    pele_o_que_falta_melhorar = _campo_texto("o que você sente que a pele ainda precisa melhorar")
+    satisfacao_pele_evolucao = _campo_satisfacao(
+        "o quanto você sente que sua pele melhorou desde a primeira anamnese"
+    )
+    foto_depois = models.ImageField(
+        "foto atual do rosto (se você já tiver uma)", upload_to="anamnese_evolucao_fotos/%Y/%m/",
+        blank=True, null=True,
     )
 
     # Tireoide / Energia
@@ -695,6 +721,8 @@ class AnamneseEvolucao(ModeloDaOrganizacao):
         """
         secoes = []
         for secao in SECOES_ANAMNESE_EVOLUCAO:
+            if secao["titulo"] == "Foto":
+                continue
             itens = []
             for campo in secao["campos"]:
                 valor_bruto = getattr(self, campo)

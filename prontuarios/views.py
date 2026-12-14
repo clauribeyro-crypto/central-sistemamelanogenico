@@ -247,7 +247,7 @@ def anamnese_evolucao(request, paciente_pk):
                 request, "Só um administrador da clínica pode editar a anamnese de evolução já salva."
             )
             return redirect("prontuarios:anamnese_evolucao", paciente_pk=paciente.pk)
-        form = AnamneseEvolucaoForm(request.POST, instance=instancia)
+        form = AnamneseEvolucaoForm(request.POST, request.FILES, instance=instancia)
         if form.is_valid():
             registro = form.save(commit=False)
             registro.organizacao = org
@@ -284,7 +284,7 @@ def anamnese_evolucao_imprimir(request, paciente_pk):
         if secao["titulo"] not in SECOES_COMPARAVEIS_EVOLUCAO
     ]
     return render(request, "prontuarios/anamnese_evolucao_imprimir.html", {
-        "paciente": paciente, "anamnese_evolucao": instancia,
+        "paciente": paciente, "anamnese_evolucao": instancia, "anamnese_original": anamnese_original,
         "comparacao": instancia.comparar_com_anamnese(anamnese_original),
         "secoes_sem_comparacao": secoes_sem_comparacao,
     })
@@ -332,7 +332,7 @@ def anamnese_evolucao_publica(request, token):
     instancia = AnamneseEvolucao.objects.filter(paciente=paciente).first()
 
     if request.method == "POST":
-        form = AnamneseEvolucaoForm(request.POST, instance=instancia)
+        form = AnamneseEvolucaoForm(request.POST, request.FILES, instance=instancia)
         if form.is_valid():
             registro = form.save(commit=False)
             registro.organizacao = paciente.organizacao

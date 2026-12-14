@@ -414,6 +414,9 @@
                             {% endfor %}
                         </div>
                     {% endif %}
+                    {% if anamnese_evolucao.foto_depois %}
+                        <p style="margin-top:1rem;"><a href="{{ anamnese_evolucao.foto_depois.url }}" target="_blank"><img src="{{ anamnese_evolucao.foto_depois.url }}" alt="Foto atual" style="max-width:140px; border-radius:8px;"></a></p>
+                    {% endif %}
                     <div class="grid-2col" style="margin-top:1rem; align-items:start;">
                         {% for secao in anamnese_evolucao.secoes_preenchidas %}
                             <div class="card" style="margin-bottom:0;">

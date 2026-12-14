@@ -154,7 +154,7 @@ class Acompanhamento(ModeloDaOrganizacao):
 
     def jornada(self):
         """Monta a lista de etapas (diagnóstico → modulações → consultas/kits intercalados → finalização)."""
-        etapas = [{"nome": "Consulta de diagnóstico", "concluida": True}]
+        etapas = [{"nome": "Consulta de diagnóstico ampliado", "concluida": True}]
 
         modulacoes = list(self.modulacoes.order_by("numero"))
         for m in modulacoes:

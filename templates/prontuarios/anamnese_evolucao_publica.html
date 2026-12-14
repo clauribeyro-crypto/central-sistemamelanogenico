@@ -70,7 +70,7 @@
             ⚠️ Tem um ou mais campos que não foram salvos — veja os destacados em vermelho abaixo e corrija pra poder enviar.
         </div>
     {% endif %}
-    <form method="post">
+    <form method="post" enctype="multipart/form-data">
         {% csrf_token %}
         {% for secao in secoes %}
             <div class="card">
@@ -80,6 +80,11 @@
                         <p class="nota">
                             💩 Pense no que você tem feito ultimamente e escolha o tipo mais parecido.<br>
                             Tipos 1 e 2: intestino preso · Tipos 3 e 4: normais (4 é o ideal) · Tipos 5 a 7: trânsito rápido/diarreia.
+                        </p>
+                    {% endif %}
+                    {% if nome_campo == "foto_depois" %}
+                        <p class="nota">
+                            📸 Se você já tiver uma foto atual do seu rosto (não precisa tirar agora, pode ser uma que você já tenha), pode anexar aqui. Esse campo é opcional.
                         </p>
                     {% endif %}
                     {% with bf=form|get_field:nome_campo %}
