@@ -23,10 +23,20 @@ from .models import (
 )
 from .services_ia import ServicoIAIndisponivel, processar_gravacao
 
-# Fotos reais (tiradas da apostila "Tipos de fezes" da própria clínica) pra
-# mostrar ao lado de cada opção da escala de Bristol — a paciente reconhece
-# visualmente em vez de precisar interpretar só o texto.
-BRISTOL_IMAGENS = {str(n): static(f"prontuarios/bristol/tipo{n}.jpg") for n in range(1, 8)}
+def _bristol_imagens():
+    """
+    Fotos reais (tiradas da apostila "Tipos de fezes" da própria clínica) pra
+    mostrar ao lado de cada opção da escala de Bristol — a paciente reconhece
+    visualmente em vez de precisar interpretar só o texto.
+
+    De propósito, só resolve as URLs quando a view é chamada (não num
+    dicionário de nível de módulo): em produção, o `collectstatic` que gera
+    essas URLs hasheadas só roda depois do primeiro deploy dessas imagens, e
+    qualquer comando `manage.py` (inclusive o `migrate` do início do deploy)
+    já importa esse módulo de views — se a resolução acontecesse na
+    importação, quebraria o deploy antes mesmo do `collectstatic` rodar.
+    """
+    return {str(n): static(f"prontuarios/bristol/tipo{n}.jpg") for n in range(1, 8)}
 
 
 @login_required
@@ -268,7 +278,7 @@ def anamnese_evolucao(request, paciente_pk):
                 field.disabled = True
     return render(request, "prontuarios/anamnese_evolucao_form.html", {
         "paciente": paciente, "form": form, "anamnese_evolucao": instancia, "pode_editar": pode_editar,
-        "secoes": SECOES_ANAMNESE_EVOLUCAO, "bristol_imagens": BRISTOL_IMAGENS,
+        "secoes": SECOES_ANAMNESE_EVOLUCAO, "bristol_imagens": _bristol_imagens(),
         # Mostrada só aqui (tela interna, exige login) — nunca no link
         # público que a própria paciente preenche, ver anamnese_evolucao_publica.
         "anamnese_original": Anamnese.objects.filter(paciente=paciente).first(),
@@ -351,7 +361,7 @@ def anamnese_evolucao_publica(request, token):
 
     return render(request, "prontuarios/anamnese_evolucao_publica.html", {
         "paciente": paciente, "form": form, "secoes": SECOES_ANAMNESE_EVOLUCAO,
-        "bristol_imagens": BRISTOL_IMAGENS,
+        "bristol_imagens": _bristol_imagens(),
     })
 
 
