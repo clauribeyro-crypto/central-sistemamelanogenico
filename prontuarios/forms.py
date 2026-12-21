@@ -71,7 +71,7 @@ _CAMPOS_SATISFACAO_EVOLUCAO = (
 _CAMPOS_TEXTAREA = (
     "tratamentos_anteriores", "rotina_matinal", "cirurgias_previas",
     "tratamento_medico_atual", "outras_doencas", "outros_sintomas_doencas",
-    "orgaos_mais_atencao",
+    "orgaos_mais_atencao", "sinais_alarme_intestino",
 )
 _CAMPOS_SATISFACAO = [campo for campo, _ in SATISFACOES]
 

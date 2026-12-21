@@ -131,6 +131,11 @@ SECOES_ANAMNESE = [
             "eliminacao_incompleta", "diarreia", "alergia_alimentar", "distensao_abdominal",
             "gases", "arrotos", "azia_refluxo", "candidiase_repeticao",
             "infeccao_urinaria_repeticao", "apetite",
+            "dor_abdominal", "intestino_alternado", "fezes_boiam_grudam", "residuos_muco_fezes",
+            "uso_laxante_cha", "consumo_fibra", "remedio_prende_intestino",
+            "cirurgia_vesicula_intestino", "alimento_piora_intestino", "micose_unha_pele",
+            "tontura_jejum", "historico_antibioticos", "uso_omeprazol", "segura_xixi",
+            "sinais_alarme_intestino",
         ],
         "satisfacao": "satisfacao_intestino",
     },
@@ -181,8 +186,8 @@ SECOES_ANAMNESE = [
         "campos": [
             "tpm", "fluxo_menstrual", "baixa_libido_hormonal", "sobrepeso_obesidade",
             "gordura_localizada", "celulite", "dificuldade_ganhar_peso", "massa_muscular",
-            "doencas_metabolicas", "anticoncepcional", "gestacoes", "menstruacao_atual",
-            "gestante", "sop",
+            "doencas_metabolicas", "anticoncepcional", "uso_espermicida_diafragma", "gestacoes",
+            "menstruacao_atual", "gestante", "sop",
         ],
         "satisfacao": "satisfacao_hormonal",
     },
@@ -316,6 +321,28 @@ class Anamnese(ModeloDaOrganizacao):
     candidiase_repeticao = _campo("candidíase de repetição")
     infeccao_urinaria_repeticao = _campo("infecção urinária de repetição")
     apetite = _campo("apetite (pouco/muito)")
+    dor_abdominal = _campo("dor abdominal (frequência e se melhora/piora ao evacuar)")
+    intestino_alternado = _campo("intestino alterna entre preso e solto")
+    fezes_boiam_grudam = _campo("as fezes boiam, grudam no vaso/ânus ou usa muito papel")
+    residuos_muco_fezes = _campo("resíduos de alimento ou muco nas fezes")
+    uso_laxante_cha = _campo("uso de laxante, chá de sene ou chá \"detox\" (e há quanto tempo)")
+    consumo_fibra = _campo("consumo de fibra (frutas com casca, verduras, aveia, linhaça etc.)")
+    remedio_prende_intestino = _campo("uso de remédio que prende o intestino")
+    cirurgia_vesicula_intestino = _campo("cirurgia de vesícula ou no intestino")
+    alimento_piora_intestino = _campo(
+        "alimento (ou outra coisa) que piora os sintomas intestinais e/ou a mancha de melasma"
+    )
+    micose_unha_pele = _campo("micose de unha ou de pele que sempre volta")
+    tontura_jejum = _campo("tontura ou fraqueza quando passa tempo sem comer")
+    historico_antibioticos = _campo("uso de antibióticos no último ano (quantas vezes e por quê)")
+    uso_omeprazol = _campo("uso de omeprazol ou outro protetor gástrico")
+    segura_xixi = _campo("segura a urina/fica muito tempo sem urinar")
+    sinais_alarme_intestino = _campo_texto(
+        "sinais de alarme no intestino (sangue ou fezes pretas, diarreia que passa de 7 dias "
+        "com febre, fezes oleosas persistentes, perda de peso sem explicação, acordar à noite "
+        "pra evacuar, mudança recente do hábito intestinal — principalmente após os 50 anos, "
+        "histórico familiar de câncer de intestino ou doença inflamatória intestinal)"
+    )
     satisfacao_intestino = _campo_satisfacao("o funcionamento do seu intestino")
 
     # 5. Fígado
@@ -390,6 +417,7 @@ class Anamnese(ModeloDaOrganizacao):
     massa_muscular = _campo("massa muscular")
     doencas_metabolicas = _campo("doenças metabólicas (diabetes/hipertensão/dislipidemia)", max_length=255)
     anticoncepcional = _campo("anticoncepcional (qual)")
+    uso_espermicida_diafragma = _campo("uso de espermicida ou diafragma")
     gestacoes = _campo("gestações")
     menstruacao_atual = _campo("menstruação atual")
     gestante = _campo("gestante", max_length=100)
