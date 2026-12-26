@@ -9,7 +9,7 @@ from agenda.models import Consulta
 from profissionais.models import Profissional
 
 from .models import (
-    SATISFACOES, SECOES_ANAMNESE, SECOES_ANAMNESE_EVOLUCAO, SECOES_CHECKIN, Anamnese, AnamneseEvolucao,
+    SATISFACOES, SECOES_ANAMNESE, SECOES_ANAMNESE_EVOLUCAO, SECOES_CHECKIN_ATUAL, Anamnese, AnamneseEvolucao,
     Atendimento, Documento, GravacaoConsulta, RegistroEvolucao,
 )
 
@@ -75,24 +75,19 @@ _CAMPOS_TEXTAREA = (
 )
 _CAMPOS_SATISFACAO = [campo for campo, _ in SATISFACOES]
 
-# Ordem completa dos campos do check-in, achatando as 4 seções (campos
-# específicos + melhora + observação) — mesma lógica de CAMPOS_ANAMNESE,
-# usada pelo form e pelos templates (público e manual).
+# Ordem completa dos campos do check-in ATUAL, achatando as 4 seções (campos
+# específicos + observação, nenhuma tem melhora) — mesma lógica de
+# CAMPOS_ANAMNESE, usada pelo form e pelos templates (público e manual). Os
+# campos do formato antigo (SECOES_CHECKIN_LEGADO) não entram aqui — só
+# continuam existindo no model pra exibir check-ins antigos já respondidos.
 CAMPOS_CHECKIN = [
     campo
-    for secao in SECOES_CHECKIN
-    for campo in secao["campos"] + [secao["melhora"], secao["observacao"]]
+    for secao in SECOES_CHECKIN_ATUAL
+    for campo in secao["campos"] + ([secao["melhora"]] if secao["melhora"] else []) + [secao["observacao"]]
 ]
-_CAMPOS_ESCALA_CHECKIN = (
-    "distensao_abdominal", "plenitude_pos_comer", "dor_desconforto",
-    "energia_acordar", "energia_apos_almoco", "energia_fim_dia", "qualidade_sono",
-    "estado_pele", "equilibrio_emocional", "equilibrio_hormonal", "disposicao_geral",
-    "melhora_intestino", "melhora_digestao", "melhora_energia", "melhora_sono",
-    "melhora_pele", "melhora_emocional", "melhora_hormonal", "melhora_disposicao",
-)
+_CAMPOS_ESCALA_CHECKIN = ("disposicao_geral", "estado_pele")
 _CAMPOS_OBSERVACAO_CHECKIN = (
-    "observacao_intestino", "observacao_digestao", "observacao_energia", "observacao_sono",
-    "observacao_pele", "observacao_emocional", "observacao_hormonal", "observacao_disposicao",
+    "observacao_refeicoes", "observacao_corpo_intestino", "observacao_rotina", "observacao_resumo",
 )
 # Lista de seleção em vez de campo numérico — em alguns celulares o teclado
 # numérico do input type="number" trava ou não abre; escolher de uma lista
@@ -257,7 +252,7 @@ class RegistroEvolucaoForm(forms.ModelForm):
                 campo: forms.Textarea(attrs={"rows": 2})
                 for campo in _CAMPOS_OBSERVACAO_CHECKIN
             },
-            "vezes_acordou_noite": forms.NumberInput(attrs={"min": 0}),
+            "horas_dormidas": forms.NumberInput(attrs={"min": 0, "max": 24}),
         }
 
 

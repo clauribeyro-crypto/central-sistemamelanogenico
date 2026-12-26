@@ -1004,6 +1004,20 @@ class SimUmPoucoNao(models.TextChoices):
     NAO = "NAO", "Não"
 
 
+class SentimentoRefeicao(models.TextChoices):
+    BEM = "BEM", "Bem"
+    PESADA = "PESADA", "Pesada/inchada"
+    SONO = "SONO", "Com sono"
+    ENJOO = "ENJOO", "Enjoo/mal-estar"
+    NAO_FEZ = "NAO_FEZ", "Não fez essa refeição"
+
+
+class QualidadeSimples(models.TextChoices):
+    RUIM = "RUIM", "Ruim"
+    REGULAR = "REGULAR", "Regular"
+    BOM = "BOM", "Bom"
+
+
 def _campo_escala(label):
     return models.PositiveSmallIntegerField(
         label, null=True, blank=True,
@@ -1020,11 +1034,46 @@ def _campo_melhora(tema):
 
 
 # Mesma lógica de SECOES_ANAMNESE: uma única estrutura organiza os campos do
-# check-in diário nas 4 seções da entrevista, usada pelo form e pelos
-# templates (público e o de lançamento manual pelo profissional). Toda seção
-# tem uma pergunta de melhora (0-10) e uma caixa de observação livre no final,
-# além dos campos específicos dela.
-SECOES_CHECKIN = [
+# check-in diário nas 4 seções da entrevista atual, usada pelo form e pelos
+# templates (público e o de lançamento manual pelo profissional). Nenhuma
+# seção tem pergunta de melhora (0-10) — só os campos específicos dela e uma
+# caixa de observação livre no final, pra não ficar "engessado" como o
+# formato antigo (ver SECOES_CHECKIN_LEGADO). A única nota de 0 a 10 que
+# continua existindo é a de "Resumo" (disposição/pele), porque é o que
+# alimenta o gráfico de evolução (ver METRICAS_GRAFICO, em pacientes/views.py).
+SECOES_CHECKIN_ATUAL = [
+    {
+        "titulo": "Refeições",
+        "campos": ["cafe_sentimento", "almoco_sentimento", "jantar_sentimento"],
+        "melhora": None, "observacao": "observacao_refeicoes",
+    },
+    {
+        "titulo": "Corpo e intestino",
+        "campos": ["distensao_hoje", "intestino_funcionou_hoje", "desconforto_hoje"],
+        "melhora": None, "observacao": "observacao_corpo_intestino",
+    },
+    {
+        "titulo": "Rotina do dia",
+        "campos": ["agua_suficiente", "teve_estresse", "atividade_fisica", "sono_hoje", "horas_dormidas"],
+        "melhora": None, "observacao": "observacao_rotina",
+    },
+    {
+        "titulo": "Resumo",
+        "campos": ["disposicao_geral", "estado_pele"],
+        "melhora": None, "observacao": "observacao_resumo",
+    },
+]
+
+# Seções do formato antigo do check-in (uma nota de 0 a 10 por tema) — não
+# aparecem mais no formulário novo (ver CAMPOS_CHECKIN, em forms.py, que usa
+# só SECOES_CHECKIN_ATUAL), só continuam aqui pra exibir check-ins antigos já
+# respondidos nesse formato, na Ficha da Paciente e no histórico pra
+# imprimir. "Pele" e "Disposição geral" antigas não entram aqui: a nota em
+# si (estado_pele/disposicao_geral) já aparece na seção "Resumo" acima — só
+# ficam de fora a melhora/observação específicas de cada uma (se alguma
+# paciente antiga chegou a responder), pra não duplicar a mesma nota em duas
+# seções.
+SECOES_CHECKIN_LEGADO = [
     {
         "titulo": "Intestino", "campos": ["evacuou", "fezes_endurecidas", "evacuacao_completa"],
         "melhora": "melhora_intestino", "observacao": "observacao_intestino",
@@ -1042,10 +1091,6 @@ SECOES_CHECKIN = [
         "melhora": "melhora_sono", "observacao": "observacao_sono",
     },
     {
-        "titulo": "Pele", "campos": ["estado_pele"],
-        "melhora": "melhora_pele", "observacao": "observacao_pele",
-    },
-    {
         "titulo": "Equilíbrio emocional", "campos": ["equilibrio_emocional"],
         "melhora": "melhora_emocional", "observacao": "observacao_emocional",
     },
@@ -1054,10 +1099,19 @@ SECOES_CHECKIN = [
         "melhora": "melhora_hormonal", "observacao": "observacao_hormonal",
     },
     {
-        "titulo": "Disposição geral", "campos": ["disposicao_geral"],
+        "titulo": "Pele (antiga)", "campos": [],
+        "melhora": "melhora_pele", "observacao": "observacao_pele",
+    },
+    {
+        "titulo": "Disposição geral (antiga)", "campos": [],
         "melhora": "melhora_disposicao", "observacao": "observacao_disposicao",
     },
 ]
+
+# Lista completa usada só pra EXIBIR qualquer check-in, novo ou antigo, por
+# inteiro (ver RegistroEvolucao.secoes_preenchidas) — o formulário usa só
+# SECOES_CHECKIN_ATUAL.
+SECOES_CHECKIN = SECOES_CHECKIN_ATUAL + SECOES_CHECKIN_LEGADO
 
 
 class RegistroEvolucao(ModeloDaOrganizacao):
@@ -1081,7 +1135,64 @@ class RegistroEvolucao(ModeloDaOrganizacao):
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, blank=True, null=True
     )
 
-    # Intestino
+    # Refeições (seção atual do check-in)
+    cafe_sentimento = models.CharField(
+        "como se sentiu depois do café da manhã", max_length=8, choices=SentimentoRefeicao.choices, blank=True,
+    )
+    almoco_sentimento = models.CharField(
+        "como se sentiu depois do almoço", max_length=8, choices=SentimentoRefeicao.choices, blank=True,
+    )
+    jantar_sentimento = models.CharField(
+        "como se sentiu depois do jantar", max_length=8, choices=SentimentoRefeicao.choices, blank=True,
+    )
+    observacao_refeicoes = models.TextField(
+        "tem alguma informação importante sobre as refeições de hoje que não está nas perguntas "
+        "acima? Digite aqui.",
+        blank=True,
+    )
+
+    # Corpo e intestino (seção atual do check-in)
+    distensao_hoje = models.CharField(
+        "teve distensão abdominal hoje?", max_length=3, choices=SimNao.choices, blank=True,
+    )
+    intestino_funcionou_hoje = models.CharField(
+        "o intestino funcionou hoje?", max_length=3, choices=SimNao.choices, blank=True,
+    )
+    desconforto_hoje = models.CharField(
+        "sentiu dor ou desconforto hoje?", max_length=3, choices=SimNao.choices, blank=True,
+    )
+    observacao_corpo_intestino = models.TextField(
+        "tem alguma informação importante sobre o corpo ou o intestino hoje que não está nas "
+        "perguntas acima? Digite aqui.",
+        blank=True,
+    )
+
+    # Rotina do dia (seção atual do check-in)
+    agua_suficiente = models.CharField(
+        "tomou água suficiente hoje?", max_length=8, choices=SimUmPoucoNao.choices, blank=True,
+    )
+    teve_estresse = models.CharField("teve estresse hoje?", max_length=3, choices=SimNao.choices, blank=True)
+    atividade_fisica = models.CharField(
+        "fez atividade física hoje?", max_length=3, choices=SimNao.choices, blank=True,
+    )
+    sono_hoje = models.CharField("como foi o sono?", max_length=8, choices=QualidadeSimples.choices, blank=True)
+    horas_dormidas = models.PositiveSmallIntegerField("quantas horas dormiu?", null=True, blank=True)
+    observacao_rotina = models.TextField(
+        "tem alguma informação importante sobre a rotina de hoje que não está nas perguntas acima? "
+        "Digite aqui.",
+        blank=True,
+    )
+
+    # Resumo (seção atual do check-in) — disposicao_geral e estado_pele, lá
+    # embaixo, continuam sendo as únicas notas de 0 a 10 do check-in diário,
+    # por serem as que alimentam o gráfico de evolução.
+    observacao_resumo = models.TextField(
+        "tem alguma informação importante sobre como você está hoje que não está nas perguntas "
+        "acima? Digite aqui.",
+        blank=True,
+    )
+
+    # Intestino (formato antigo — ver SECOES_CHECKIN_LEGADO)
     evacuou = models.CharField("evacuou?", max_length=3, choices=SimNao.choices, blank=True)
     fezes_endurecidas = models.CharField(
         "fezes endurecidas?", max_length=8, choices=SimUmPoucoNao.choices, blank=True
@@ -1181,7 +1292,7 @@ class RegistroEvolucao(ModeloDaOrganizacao):
                     self._meta.get_field(campo).verbose_name.capitalize(),
                     exibir() if exibir else valor,
                 ))
-            melhora = getattr(self, secao["melhora"])
+            melhora = getattr(self, secao["melhora"]) if secao["melhora"] else None
             observacao = getattr(self, secao["observacao"])
             if itens or melhora is not None or observacao:
                 secoes.append({

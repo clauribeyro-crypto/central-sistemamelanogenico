@@ -17,7 +17,7 @@ from .forms import (
     GravacaoConsultaForm, RegistroEvolucaoForm,
 )
 from .models import (
-    SECOES_ANAMNESE, SECOES_ANAMNESE_EVOLUCAO, SECOES_CHECKIN, SECOES_COMPARAVEIS_EVOLUCAO, Anamnese,
+    SECOES_ANAMNESE, SECOES_ANAMNESE_EVOLUCAO, SECOES_CHECKIN_ATUAL, SECOES_COMPARAVEIS_EVOLUCAO, Anamnese,
     AnamneseEvolucao, Atendimento, Documento, GravacaoConsulta, LinkAnamnese, LinkAnamneseEvolucao,
     LinkCheckin, RegistroEvolucao,
 )
@@ -400,7 +400,7 @@ def checkin_criar(request, paciente_pk):
     else:
         form = RegistroEvolucaoForm()
     return render(request, "prontuarios/checkin_form.html", {
-        "paciente": paciente, "form": form, "secoes": SECOES_CHECKIN,
+        "paciente": paciente, "form": form, "secoes": SECOES_CHECKIN_ATUAL,
     })
 
 
@@ -486,7 +486,7 @@ def checkin_publico(request, token):
         })
 
     return render(request, "prontuarios/checkin_publico.html", {
-        "paciente": paciente, "form": form, "secoes": SECOES_CHECKIN,
+        "paciente": paciente, "form": form, "secoes": SECOES_CHECKIN_ATUAL,
         "modulacoes": modulacoes,
         "grafico_evolucao": grafico_evolucao,
         "grade_fotos": grade_fotos,
