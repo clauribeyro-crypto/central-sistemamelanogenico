@@ -150,6 +150,18 @@ class Acompanhamento(ModeloDaOrganizacao):
                 data_vencimento=data_inicio,
             )
 
+        # Iniciar o acompanhamento É o "venda fechada" deste sistema (mesmo
+        # critério já usado em leads.views.painel_marketing pra contar quem
+        # fechou) — avisa o Meta (API de Conversões) pela lead mais recente
+        # ligada a essa paciente, se houver uma (sem lead não tem como casar
+        # com o anúncio que trouxe a venda).
+        from leads.models import Lead
+        from metapixel.services import enviar_evento_venda
+
+        lead = Lead.objects.filter(organizacao=acompanhamento.organizacao, paciente=paciente).order_by("-entrou_em").first()
+        if lead:
+            enviar_evento_venda(lead, acompanhamento.valor_contratado)
+
         return acompanhamento
 
     def jornada(self):

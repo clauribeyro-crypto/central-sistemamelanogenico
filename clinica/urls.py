@@ -24,6 +24,7 @@ urlpatterns = [
     path("profissionais/", include("profissionais.urls")),
     path("programas/", include("programas.urls")),
     path("estoque/", include("estoque.urls")),
+    path("meta/", include("metapixel.urls")),
     path("", include("core.urls")),
 ]
 

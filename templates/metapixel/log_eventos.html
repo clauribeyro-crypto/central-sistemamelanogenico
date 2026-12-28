@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}Eventos enviados ao Meta · Sistema da Clínica{% endblock %}
+{% block content %}
+    <h1>Eventos enviados ao Meta</h1>
+    <p style="font-size:.9rem; color:var(--text-muted); margin-top:-.5rem;">
+        Cada vez que uma lead é agendada ou uma venda é fechada, o sistema avisa o Meta (API de Conversões) —
+        essa tela mostra o que foi (ou tentou ser) enviado. No máximo um "Agendamento" e uma "Venda" por lead.
+    </p>
+
+    <div class="card">
+        {% if not dataset_id_configurado or not token_configurado %}
+            <p><span class="badge badge-atrasado">⚠️ Integração não configurada</span></p>
+            <p style="font-size:.85rem; color:var(--text-muted);">
+                {% if not dataset_id_configurado %}Falta a variável <code>META_DATASET_ID</code>. {% endif %}
+                {% if not token_configurado %}Falta a variável <code>META_CAPI_TOKEN</code> — sem ela, nenhum evento é enviado (o resto do sistema continua funcionando normal).{% endif %}
+            </p>
+        {% else %}
+            <p><span class="badge">✅ Token configurado</span> — termina em <strong>...{{ token_ultimos_4 }}</strong></p>
+        {% endif %}
+        {% if modo_teste_ativo %}
+            <p><span class="badge badge-parcial">🧪 Modo de teste ativo</span> — os eventos têm <code>test_event_code</code>, aparecem no Gerenciador de Eventos do Meta em "Eventos de teste", mas não contam pra otimização de verdade. Remova a variável <code>META_TEST_EVENT_CODE</code> quando terminar os testes.</p>
+        {% endif %}
+    </div>
+
+    <div class="card">
+        <form method="get" style="display:flex; gap:.5rem; align-items:center; flex-wrap:wrap;">
+            <label for="origem" style="font-size:.85rem; color:var(--text-muted);">Origem:</label>
+            <select name="origem" id="origem" onchange="this.form.submit()">
+                <option value="">Todas</option>
+                {% for origem in origens %}
+                    <option value="{{ origem }}" {% if origem == origem_filtro %}selected{% endif %}>{{ origem }}</option>
+                {% endfor %}
+            </select>
+        </form>
+    </div>
+
+    <div class="card">
+        {% if not eventos %}
+            <p>Nenhum evento enviado ainda.</p>
+        {% else %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Quando</th><th>Lead</th><th>Origem</th><th>Evento</th><th>Valor</th>
+                        <th>Dados de match</th><th>Status</th><th>Tentativas</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for evento in eventos %}
+                        <tr>
+                            <td>{{ evento.atualizado_em|date:"d/m/Y H:i" }}</td>
+                            <td>
+                                {% if evento.lead %}
+                                    <a href="{% url 'leads:detalhe' evento.lead.pk %}">{{ evento.lead_nome }}</a>
+                                {% else %}
+                                    {{ evento.lead_nome }} <span style="color:var(--text-muted);">(excluída)</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ evento.origem_nome|default:"—" }}</td>
+                            <td>{{ evento.get_event_name_display }}</td>
+                            <td>{% if evento.valor %}R$ {{ evento.valor }}{% else %}—{% endif %}</td>
+                            <td style="font-size:.8rem; color:var(--text-muted);">{{ evento.dados_match_enviados|join:", "|default:"—" }}</td>
+                            <td>
+                                {% if evento.status == "ENVIADO" %}
+                                    <span class="badge">✅ Enviado</span>
+                                {% else %}
+                                    <span class="badge badge-atrasado">❌ Erro</span>
+                                {% endif %}
+                            </td>
+                            <td>{{ evento.tentativas }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        {% endif %}
+    </div>
+{% endblock %}

@@ -85,6 +85,7 @@ INSTALLED_APPS = [
     "prontuarios",
     "financeiro",
     "estoque",
+    "metapixel",
 ]
 
 AUTH_USER_MODEL = "contas.Usuario"
@@ -236,6 +237,16 @@ FILE_UPLOAD_MAX_MEMORY_SIZE = 25 * 1024 * 1024  # 25 MB
 # falta configurar em vez de quebrar.
 OPENAI_API_KEY = os.environ.get("OPENAI_API_KEY", "")
 ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
+
+# Integração com a API de Conversões do Meta (metapixel): avisa o Meta
+# quando uma lead agenda consulta ou fecha uma venda, pra melhorar a
+# otimização dos anúncios. Sem META_CAPI_TOKEN configurado, a integração
+# fica desligada sozinha (nada é enviado, nada quebra) — ver
+# metapixel.services._registrar_e_enviar. META_TEST_EVENT_CODE é opcional,
+# só usado durante os testes (ver Fase 2 do PDF da Beatriz).
+META_DATASET_ID = os.environ.get("META_DATASET_ID", "")
+META_CAPI_TOKEN = os.environ.get("META_CAPI_TOKEN", "")
+META_TEST_EVENT_CODE = os.environ.get("META_TEST_EVENT_CODE", "")
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field

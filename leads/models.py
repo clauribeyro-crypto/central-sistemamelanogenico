@@ -301,7 +301,14 @@ class Lead(ModeloDaOrganizacao):
         return qs.order_by("-data_hora").first()
 
     def marcar_agendada(self, consulta=None, responsavel=None):
-        """Move o lead para a aba "Agendados", vinculando a consulta encontrada, se houver."""
+        """
+        Move o lead para a aba "Agendados", vinculando a consulta
+        encontrada, se houver — ÚNICO lugar que faz essa transição (todo
+        caminho que agenda uma lead — automático pela Agenda, botão
+        "Agendar" na ficha do lead, ou arrastar/mover manualmente pra
+        "Agendados" — chama este método), pra garantir que o aviso ao Meta
+        (ver metapixel.services) dispare sempre, não importa o caminho.
+        """
         self.status = self.Status.AGENDADA
         if consulta:
             self.paciente = consulta.paciente
@@ -314,6 +321,10 @@ class Lead(ModeloDaOrganizacao):
             data_hora_local = timezone.localtime(consulta.data_hora)
             descricao += f" para {data_hora_local:%d/%m/%Y %H:%M} ({consulta.tipo_consulta})"
         self.registrar_historico(HistoricoLead.Tipo.AGENDAMENTO, descricao, responsavel)
+
+        if consulta is not None and consulta.valor is not None:
+            from metapixel.services import enviar_evento_agendamento
+            enviar_evento_agendamento(self, consulta.valor)
 
     ORDEM_ETAPAS = [
         Etapa.NOVO, Etapa.CONTATO_1, Etapa.CONTATO_2,

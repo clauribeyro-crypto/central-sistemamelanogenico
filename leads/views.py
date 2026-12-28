@@ -1313,13 +1313,7 @@ def agendar(request, pk):
                 duracao_minutos=form.cleaned_data["duracao_minutos"],
                 observacoes=form.cleaned_data["observacoes"],
             )
-            lead.status = Lead.Status.AGENDADA
-            lead.save(update_fields=["status", "paciente", "atualizado_em"])
-            lead.registrar_historico(
-                HistoricoLead.Tipo.AGENDAMENTO,
-                f"Consulta agendada para {data_hora:%d/%m/%Y %H:%M} com {consulta.profissional}",
-                request.user,
-            )
+            lead.marcar_agendada(consulta=consulta, responsavel=request.user)
             messages.success(request, "Consulta agendada! A cadência foi interrompida.")
             return redirect("leads:detalhe", pk=lead.pk)
     else:
