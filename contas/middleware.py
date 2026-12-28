@@ -6,7 +6,7 @@ from .models import Usuario
 APPS_LIVRES_COMERCIAL = {"agenda", "leads"}
 ROTAS_LIVRES_COMERCIAL = {
     ("core", "home"), ("", "login"), ("", "logout"),
-    ("pacientes", "crm_fechamento"),
+    ("pacientes", "crm_fechamento"), ("pacientes", "iniciar_protocolo"),
 }
 
 
