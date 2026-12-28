@@ -2,13 +2,13 @@ from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import render
 
-from contas.utils import administrador_obrigatorio, organizacao_do_usuario
+from contas.utils import modulo_ativo_obrigatorio, organizacao_do_usuario
 
 from .models import EventoMetaCapi
 
 
 @login_required
-@administrador_obrigatorio
+@modulo_ativo_obrigatorio("modulo_leads_ativo", "CRM de leads")
 def log_eventos(request):
     """Tela simples pra ver o que foi mandado pro Meta — com filtro por origem (ver PDF da Beatriz, regras de robustez)."""
     org = organizacao_do_usuario(request)
