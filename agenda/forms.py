@@ -1,5 +1,6 @@
 from django import forms
 
+from financeiro.models import Pagamento
 from leads.models import Origem
 from pacientes.models import Paciente
 from profissionais.models import Profissional
@@ -39,6 +40,24 @@ class ConsultaRapidaForm(forms.Form):
         max_digits=10, decimal_places=2, min_value=0, required=False,
         help_text="Preenchido automaticamente pelo tipo de consulta — pode ser personalizado.",
     )
+    # Sinal pago na hora de reservar o horário (ex.: R$100 de uma consulta de
+    # R$200) — sem isso, quem agenda só tinha como registrar esse valor
+    # colocando ele como "valor" da consulta inteira, e corrigir pro valor
+    # cheio depois (ver agenda.signals.sincronizar_receita_prevista). Deixar
+    # pra registrar aqui, na hora do agendamento, evita esse vai-e-vem.
+    valor_recebido_agora = forms.DecimalField(
+        label="Já recebeu algum valor agora? (sinal)", max_digits=10, decimal_places=2,
+        required=False, min_value=0,
+        help_text="Deixe em branco se ainda não recebeu nada — dá pra registrar depois, na própria tela da consulta.",
+    )
+    forma_recebimento = forms.ChoiceField(
+        label="Forma do valor já recebido",
+        choices=[("", "---------")] + list(Pagamento.FormaPagamento.choices), required=False,
+    )
+    parcelas_cartao = forms.TypedChoiceField(
+        label="Parcelas (se cartão de crédito)", choices=[(n, f"{n}x" if n > 1 else "À vista/1x") for n in range(1, 13)],
+        coerce=int, initial=1, required=False,
+    )
     observacoes = forms.CharField(required=False, widget=forms.Textarea)
 
     def __init__(self, *args, organizacao=None, **kwargs):
@@ -66,6 +85,8 @@ class ConsultaRapidaForm(forms.Form):
             )
         if nome_nova and not paciente and not cleaned.get("origem"):
             self.add_error("origem", "Obrigatório pra paciente nova.")
+        if cleaned.get("valor_recebido_agora") and not cleaned.get("forma_recebimento"):
+            self.add_error("forma_recebimento", "Informe a forma do valor já recebido.")
         return cleaned
 
 

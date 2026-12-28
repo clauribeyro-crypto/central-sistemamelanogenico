@@ -1,20 +1,43 @@
 {% extends "base.html" %}
-{% block title %}Iniciar protocolo · {{ paciente.nome }}{% endblock %}
+{% block title %}Iniciar PAP · {{ paciente.nome }}{% endblock %}
 {% block content %}
     <p><a href="{% url 'pacientes:ficha' paciente.pk %}">← Voltar</a></p>
     <div class="card">
-        <h1>Iniciar protocolo de acompanhamento — {{ paciente.nome }}</h1>
+        <h1>Iniciar PAP (Protocolo de Acompanhamento Personalizado) — {{ paciente.nome }}</h1>
         <form method="post" class="acao">
             {% csrf_token %}
             {% for field in form %}
-                <div>
+                <div {% if field.name == "valor_recebido_agora" or field.name == "forma_recebimento" or field.name == "parcelas_cartao" %}id="campo-{{ field.name }}"{% endif %}>
                     <label for="{{ field.id_for_label }}">{{ field.label }}</label>
                     {{ field }}
                     {% if field.help_text %}<p style="font-size:.78rem; color:var(--text-muted);">{{ field.help_text }}</p>{% endif %}
                     {% for error in field.errors %}<p style="color:#8f2e45;font-size:.8rem;">{{ error }}</p>{% endfor %}
                 </div>
             {% endfor %}
-            <button class="btn" type="submit">Iniciar protocolo</button>
+            <button class="btn" type="submit">Iniciar PAP</button>
         </form>
     </div>
+    <script>
+        (function () {
+            var checkbox = document.getElementById("{{ form.ja_paga_em_outro_lancamento.id_for_label }}");
+            var campoFormaRecebimento = document.getElementById("{{ form.forma_recebimento.id_for_label }}");
+            var campos = [
+                document.getElementById("campo-valor_recebido_agora"),
+                document.getElementById("campo-forma_recebimento"),
+            ];
+            var campoParcelas = document.getElementById("campo-parcelas_cartao");
+
+            function atualizar() {
+                campos.forEach(function (campo) {
+                    if (campo) campo.style.display = checkbox.checked ? "none" : "";
+                });
+                if (campoParcelas) {
+                    campoParcelas.style.display = (!checkbox.checked && campoFormaRecebimento.value === "CREDITO") ? "" : "none";
+                }
+            }
+            checkbox.addEventListener("change", atualizar);
+            campoFormaRecebimento.addEventListener("change", atualizar);
+            atualizar();
+        })();
+    </script>
 {% endblock %}

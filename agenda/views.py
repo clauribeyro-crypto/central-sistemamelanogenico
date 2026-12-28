@@ -156,6 +156,8 @@ def semana(request):
         "semana_anterior": (inicio_semana - datetime.timedelta(days=7)).isoformat(),
         "semana_seguinte": (inicio_semana + datetime.timedelta(days=7)).isoformat(),
         "hoje": datetime.date.today(),
+        "formas_pagamento": Pagamento.FormaPagamento.choices,
+        "parcelas_opcoes": range(1, 13),
     }
     return render(request, "agenda/semana.html", contexto)
 
@@ -210,6 +212,21 @@ def criar_consulta_rapida(request):
         valor=form.cleaned_data["valor"],
         observacoes=form.cleaned_data["observacoes"],
     )
+
+    valor_recebido = form.cleaned_data.get("valor_recebido_agora")
+    if valor_recebido:
+        # A consulta recém-criada já gerou o lançamento pendente sozinha (ver
+        # agenda.signals.sincronizar_receita_prevista) — só falta lançar o
+        # sinal que já caiu na hora de reservar o horário, sem precisar abrir
+        # a tela da consulta de novo só pra isso.
+        pagamento = Pagamento.objects.filter(consulta=consulta, organizacao=org).first()
+        if pagamento:
+            Recebimento.objects.create(
+                organizacao=org, pagamento=pagamento, valor=valor_recebido,
+                forma_pagamento=form.cleaned_data["forma_recebimento"],
+                parcelas=form.cleaned_data.get("parcelas_cartao") or 1,
+                data=timezone.localdate(),
+            )
 
     if novo_lead:
         novo_lead.marcar_agendada(consulta=consulta, responsavel=request.user)
@@ -335,6 +352,18 @@ def detalhe_consulta(request, pk):
                 messages.success(request, "Recebimento registrado.")
                 return redirect("agenda:detalhe_consulta", pk=consulta.pk)
 
+        elif acao == "editar_recebimento" and pagamento:
+            recebimento = get_object_or_404(
+                Recebimento, pk=request.POST.get("recebimento_id"), pagamento=pagamento, organizacao=org
+            )
+            form_recebimento_editar = RecebimentoForm(request.POST, instance=recebimento)
+            if form_recebimento_editar.is_valid():
+                form_recebimento_editar.save()
+                messages.success(request, "Recebimento atualizado.")
+            else:
+                messages.error(request, "Não deu pra salvar o recebimento — confira os valores.")
+            return redirect("agenda:detalhe_consulta", pk=consulta.pk)
+
         elif acao == "excluir_recebimento" and pagamento:
             recebimento = get_object_or_404(
                 Recebimento, pk=request.POST.get("recebimento_id"), pagamento=pagamento, organizacao=org
@@ -381,6 +410,21 @@ def detalhe_consulta(request, pk):
             consulta.status = Consulta.Status.NAO_COMPARECEU
             consulta.save()
             messages.success(request, "Consulta marcada como não compareceu.")
+            return redirect("agenda:detalhe_consulta", pk=consulta.pk)
+
+        elif acao == "corrigir_nao_compareceu" and consulta.status == Consulta.Status.REALIZADA:
+            # Consulta marcada como realizada por engano — a paciente pagou um
+            # sinal mas não fez a consulta de verdade (desistiu antes ou não
+            # apareceu). Corrige pra "não compareceu" sem mexer no pagamento
+            # já recebido, e devolve o item do checklist do programa (se tiver
+            # sido vinculado) pra pendente.
+            consulta.status = Consulta.Status.NAO_COMPARECEU
+            consulta.save()
+            _desvincular_consulta_prevista(consulta)
+            messages.success(
+                request,
+                "Consulta corrigida para 'não compareceu'. O pagamento já feito continua registrado.",
+            )
             return redirect("agenda:detalhe_consulta", pk=consulta.pk)
 
         elif acao == "cancelar_consulta":
