@@ -99,18 +99,20 @@
         <div class="card no-print">
             <h2>Comissão por agendamento (consulta de diagnóstico)</h2>
             <p style="font-size:.85rem; color:var(--text-muted);">
-                Conta só agendamento de consulta de diagnóstico que realmente gerou pagamento — não qualquer
-                agendamento nem qualquer tipo de consulta. É esse número que define a comissão de cada uma no
-                mês filtrado acima.
+                Conta só agendamento de consulta de diagnóstico em que a paciente realmente compareceu — não
+                qualquer agendamento nem qualquer tipo de consulta. É esse número que define a comissão de cada
+                uma no mês filtrado acima. Um agendamento cuja consulta ainda não aconteceu fica pendente (não
+                entra na comissão deste mês, mas também não é um não comparecimento) — vale conferir de novo
+                mais pra frente.
             </p>
             {% for grupo in detalhe_agendamentos_por_pessoa %}
                 <details style="margin-top:.5rem;" open>
                     <summary style="cursor:pointer; font-size:.9rem;">
-                        {{ grupo.pessoa }} — {{ grupo.total_pagos }} consulta{{ grupo.total_pagos|pluralize }} de diagnóstico paga{{ grupo.total_pagos|pluralize }}
+                        {{ grupo.pessoa }} — {{ grupo.total_pagos }} consulta{{ grupo.total_pagos|pluralize }} de diagnóstico realizada{{ grupo.total_pagos|pluralize }}
                         × R$ {{ grupo.pessoa.comissao_por_agendamento|floatformat:2 }} = <strong>R$ {{ grupo.comissao_total|floatformat:2 }}</strong>
                     </summary>
                     <p style="font-size:.78rem; color:var(--text-muted); margin:.4rem 0;">
-                        Só as que realmente pagaram — confira nome a nome embaixo que é essa lista que entra na conta da comissão.
+                        Só as que realmente compareceram — confira nome a nome embaixo que é essa lista que entra na conta da comissão.
                     </p>
                     <table style="margin-top:.5rem;">
                         <thead>
@@ -135,15 +137,15 @@
                     {% if grupo.total > grupo.total_pagos %}
                         <details style="margin-top:.6rem;">
                             <summary style="cursor:pointer; font-size:.82rem; color:var(--text-muted);">
-                                Ver também as {{ grupo.total_sem_pagamento }} agendadas sem pagamento (não entram na comissão)
+                                Ver também as {{ grupo.total_sem_pagamento }} que não contam ainda (sem comparecimento confirmado)
                             </summary>
                             <table style="margin-top:.5rem;">
                                 <thead>
-                                    <tr><th>Agendado em</th><th>Lead</th><th>Paciente vinculada</th></tr>
+                                    <tr><th>Agendado em</th><th>Lead</th><th>Paciente vinculada</th><th>Situação</th></tr>
                                 </thead>
                                 <tbody>
                                     {% for l in grupo.leads %}
-                                        {% if not l.pago %}
+                                        {% if not l.compareceu %}
                                             <tr>
                                                 <td>{{ l.historico.data_hora|date:"d/m/Y H:i" }}</td>
                                                 <td><a href="{% url 'leads:detalhe' l.lead.pk %}">{{ l.lead.nome }}</a></td>
@@ -152,6 +154,13 @@
                                                         <a href="{% url 'pacientes:ficha' l.lead.paciente_id %}">{{ l.lead.paciente }}</a>
                                                     {% else %}
                                                         <span style="color:var(--text-muted);">—</span>
+                                                    {% endif %}
+                                                </td>
+                                                <td>
+                                                    {% if l.compareceu == False %}
+                                                        <span class="badge badge-neutro">Não compareceu{% if l.motivo %} — {{ l.motivo }}{% endif %}</span>
+                                                    {% else %}
+                                                        <span class="badge badge-neutro">Consulta ainda não aconteceu</span>
                                                     {% endif %}
                                                 </td>
                                             </tr>

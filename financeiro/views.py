@@ -584,7 +584,7 @@ def relatorio_fechamentos(request):
         ).order_by("first_name", "username"):
             linhas_pessoa = _leads_agendados_no_mes(org, ano, mes, pessoa)
             if linhas_pessoa:
-                leads_pagos = [l for l in linhas_pessoa if l["pago"]]
+                leads_pagos = [l for l in linhas_pessoa if l["compareceu"]]
                 total_pagos = len(leads_pagos)
                 detalhe_agendamentos_por_pessoa.append({
                     "pessoa": pessoa,

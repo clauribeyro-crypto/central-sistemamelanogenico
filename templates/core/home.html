@@ -325,7 +325,7 @@
                     <details style="margin-top:.5rem;">
                         <summary style="cursor:pointer; font-size:.85rem; color:var(--text-muted);">
                             Ver os {{ grupo.total }} leads que {{ grupo.pessoa }} agendou este mês
-                            ({{ grupo.total_pagos }} pagos — é esse o número que conta pra comissão dela;
+                            ({{ grupo.total_pagos }} compareceram — é esse o número que conta pra comissão dela;
                             {{ grupo.total_hoje }} hoje)
                         </summary>
                         <table style="margin-top:.5rem;">
@@ -345,10 +345,12 @@
                                             {% endif %}
                                         </td>
                                         <td>
-                                            {% if l.pago %}
-                                                <span class="badge">✓ Pago</span>
+                                            {% if l.compareceu == True %}
+                                                <span class="badge">✓ Compareceu</span>
+                                            {% elif l.compareceu == False %}
+                                                <span class="badge badge-neutro">Não compareceu{% if l.motivo %} — {{ l.motivo }}{% endif %}</span>
                                             {% else %}
-                                                <span class="badge badge-neutro">Sem pagamento</span>
+                                                <span class="badge badge-neutro">Ainda não aconteceu</span>
                                             {% endif %}
                                         </td>
                                     </tr>
@@ -462,14 +464,16 @@
                 </div>
             </div>
             <p style="font-size:.85rem; color:var(--text-muted); margin-bottom:0;">
-                Só conta comissão o lead que você agendou e que já pagou alguma coisa — se a paciente não aparece
-                e não paga, esse agendamento não soma. Quanto mais agendamentos pagos, maior o total do mês. 🚀
+                Só conta comissão o lead que você agendou e que realmente compareceu à consulta — se a paciente não
+                aparece, esse agendamento não soma, mesmo que tenha pago algum sinal. Enquanto a consulta ainda não
+                aconteceu, o agendamento fica pendente (nem conta, nem deixa de contar ainda). Quanto mais
+                comparecimentos, maior o total do mês. 🚀
             </p>
             {% if remuneracao.detalhe_agendamentos %}
                 <details style="margin-top:.75rem;">
                     <summary style="cursor:pointer; font-size:.85rem; color:var(--text-muted);">
                         Ver os {{ remuneracao.detalhe_agendamentos|length }} leads que você agendou este mês
-                        ({{ remuneracao.agendamentos_mes }} pagos, {{ remuneracao.agendamentos_sem_pagamento|length }} ainda sem pagamento)
+                        ({{ remuneracao.agendamentos_mes }} compareceram, {{ remuneracao.agendamentos_sem_pagamento|length }} não contam ainda)
                     </summary>
                     <table style="margin-top:.5rem;">
                         <thead>
@@ -481,10 +485,12 @@
                                     <td>{{ l.historico.data_hora|date:"d/m/Y H:i" }}</td>
                                     <td><a href="{% url 'leads:detalhe' l.lead.pk %}">{{ l.lead.nome }}</a></td>
                                     <td>
-                                        {% if l.pago %}
-                                            <span class="badge">✓ Pago — conta comissão</span>
+                                        {% if l.compareceu == True %}
+                                            <span class="badge">✓ Compareceu — conta comissão</span>
+                                        {% elif l.compareceu == False %}
+                                            <span class="badge badge-neutro">Não compareceu{% if l.motivo %} — {{ l.motivo }}{% endif %}</span>
                                         {% else %}
-                                            <span class="badge badge-neutro">Ainda sem pagamento</span>
+                                            <span class="badge badge-neutro">Consulta ainda não aconteceu</span>
                                         {% endif %}
                                     </td>
                                 </tr>

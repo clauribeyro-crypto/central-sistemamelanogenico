@@ -41,17 +41,28 @@ BADGE_POR_ETAPA = {
 def _leads_agendados_no_mes(org, ano, mes, pessoa):
     """
     Leads distintos que `pessoa` agendou no mês (um só por lead, mesmo que
-    ela tenha mexido nele mais de uma vez), já com o status de pagamento da
-    consulta vinculada — é a base tanto da comissão da SDR (só conta quem
-    realmente pagou, não qualquer agendamento: se a paciente não aparece e
-    não paga, não gera comissão) quanto da conferência da administradora.
+    ela tenha mexido nele mais de uma vez), já com a situação da consulta
+    vinculada — é a base tanto da comissão da SDR (só conta quem realmente
+    compareceu à consulta, não qualquer agendamento: se a paciente não
+    aparece, não gera comissão, mesmo que tenha pago algum sinal) quanto da
+    conferência da administradora.
+
+    "compareceu" é None enquanto a consulta ainda não aconteceu (segue
+    pendente até o profissional marcar o desfecho) — só vira True quando
+    alguma consulta de diagnóstico foi marcada como Realizada, e False
+    quando foi marcada como Não compareceu (nesse caso, o motivo preenchido
+    na consulta — se houver — vem em "motivo", pra explicar pra SDR por que
+    aquele agendamento não entrou na comissão). Como a comissão é paga pelo
+    mês do agendamento mas a consulta pode acontecer só num mês seguinte,
+    quem fechar a comissão deve conferir de novo, mais pra frente, os leads
+    que ainda estavam pendentes.
 
     Leads de origem marcada como "para mentoria" (profissional interessado
     em fazer a mentoria, não paciente da clínica) nem entram na lista — não
     são da mesma natureza de um agendamento de consulta e nunca geram
     comissão de agendamento.
 
-    "Pago" só considera consulta de diagnóstico (tipo_consulta com
+    Só considera consulta de diagnóstico (tipo_consulta com
     conta_para_fechamento=True) — a comissão da SDR é só por agendamento de
     consulta de diagnóstico, não por qualquer outro tipo de consulta que o
     lead acabe tendo vinculada.
@@ -70,16 +81,21 @@ def _leads_agendados_no_mes(org, ano, mes, pessoa):
         if h.lead_id in vistos:
             continue
         vistos.add(h.lead_id)
-        consultas_ativas = h.lead.consultas.filter(
-            tipo_consulta__conta_para_fechamento=True
-        ).exclude(status=Consulta.Status.CANCELADA).exclude(reagendamentos__isnull=False)
-        pago = False
+        consultas_ativas = list(
+            h.lead.consultas.filter(tipo_consulta__conta_para_fechamento=True)
+            .exclude(status=Consulta.Status.CANCELADA).exclude(reagendamentos__isnull=False)
+        )
+        compareceu = None
+        motivo = ""
         for consulta in consultas_ativas:
-            pagamento = consulta.pagamento_vinculado()
-            if pagamento and pagamento.total_recebido > 0:
-                pago = True
+            if consulta.status == Consulta.Status.REALIZADA:
+                compareceu = True
+                motivo = ""
                 break
-        linhas.append({"historico": h, "lead": h.lead, "pago": pago})
+            if consulta.status == Consulta.Status.NAO_COMPARECEU:
+                compareceu = False
+                motivo = consulta.motivo_cancelamento
+        linhas.append({"historico": h, "lead": h.lead, "compareceu": compareceu, "motivo": motivo})
     return linhas
 
 
@@ -317,8 +333,9 @@ def home(request):
             )
 
             # Lista (por pessoa) dos leads agendados no mês, do jeito que a
-            # comissão da SDR é calculada — mostra quais já pagaram (contam
-            # comissão) e quais ainda não (não contam), pra administradora
+            # comissão da SDR é calculada — mostra quais compareceram (contam
+            # comissão), quais não compareceram e quais ainda estão
+            # pendentes (consulta nem aconteceu ainda), pra administradora
             # conferir sem precisar logar como a pessoa.
             detalhe_agendamentos_por_pessoa = []
             for pessoa in Usuario.objects.filter(
@@ -338,7 +355,7 @@ def home(request):
                         "pessoa": pessoa,
                         "leads": linhas_pessoa,
                         "total": len(linhas_pessoa),
-                        "total_pagos": sum(1 for l in linhas_pessoa if l["pago"]),
+                        "total_pagos": sum(1 for l in linhas_pessoa if l["compareceu"]),
                         # Pra conferir rápido contra o extrato/maquininha do dia,
                         # sem precisar abrir a lista do mês inteiro e procurar
                         # a mão a data de hoje entre todos os leads.
@@ -357,13 +374,17 @@ def home(request):
         ).distinct().count()
 
     if request.user.papel == Usuario.Papel.COMERCIAL:
-        # Um lead só conta comissão se já tiver algum pagamento registrado —
-        # agendamento sem comparecimento e sem pagamento não gera comissão
-        # (ver _leads_agendados_no_mes). Um lead só é contado uma vez, mesmo
-        # que ela tenha mexido nele mais de uma vez no mês.
+        # Um lead só conta comissão se a consulta foi realmente realizada —
+        # agendamento sem comparecimento não gera comissão, mesmo que tenha
+        # pago algum sinal (ver _leads_agendados_no_mes). Como a consulta às
+        # vezes só acontece num mês seguinte ao do agendamento, um lead pode
+        # ficar "pendente" (nem compareceu nem foi marcado como não
+        # compareceu ainda) até lá — some da comissão deste mês, mas não é
+        # um não comparecimento definitivo. Um lead só é contado uma vez,
+        # mesmo que ela tenha mexido nele mais de uma vez no mês.
         linhas_agendamentos = _leads_agendados_no_mes(org, hoje.year, hoje.month, request.user)
-        agendamentos_mes = sum(1 for l in linhas_agendamentos if l["pago"])
-        agendamentos_sem_pagamento = [l for l in linhas_agendamentos if not l["pago"]]
+        agendamentos_mes = sum(1 for l in linhas_agendamentos if l["compareceu"])
+        agendamentos_sem_pagamento = [l for l in linhas_agendamentos if not l["compareceu"]]
         comissao_agendamentos = agendamentos_mes * request.user.comissao_por_agendamento
         contexto["remuneracao"] = {
             "fixo_mensal": request.user.comissao_fixo_mensal,
