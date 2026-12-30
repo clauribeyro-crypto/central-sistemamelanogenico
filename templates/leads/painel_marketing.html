@@ -212,6 +212,12 @@
             Agendamentos feitos em {{ mes_nome }}/{{ ano|stringformat:'d' }}, por quem agendou — direto do
             histórico do CRM (CRM de leads, board ou Agenda), sem precisar preencher nada à parte.
         </p>
+        <p style="font-size:.78rem; color:var(--text-muted);">
+            Esse total normalmente é <strong>maior</strong> que o "Agendaram" da tabela "De onde vêm as leads", lá
+            em cima — aqui conta pela data em que a pessoa agendou, não pela data em que a lead entrou. Uma lead
+            de outubro ou novembro que só conseguiu marcar consulta agora, em {{ mes_nome }}, entra aqui, mas não
+            entra como "agendou" na tabela de cima (que só olha quem entrou neste mês).
+        </p>
         <table>
             <thead>
                 <tr>
