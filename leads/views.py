@@ -20,7 +20,7 @@ from django.views.decorators.http import require_POST
 from agenda.models import Consulta
 from contas.models import Usuario
 from contas.utils import modulo_ativo_obrigatorio, organizacao_do_usuario, rotular_dados_formulario
-from financeiro.models import Pagamento
+from financeiro.models import Pagamento, Recebimento
 from financeiro.views import MESES
 from pacientes.models import Paciente
 from programas.models import Acompanhamento
@@ -1313,6 +1313,19 @@ def agendar(request, pk):
                 duracao_minutos=form.cleaned_data["duracao_minutos"],
                 observacoes=form.cleaned_data["observacoes"],
             )
+            valor_recebido = form.cleaned_data.get("valor_recebido_agora")
+            if valor_recebido:
+                # A consulta recém-criada já gerou o lançamento pendente sozinha
+                # (ver agenda.signals.sincronizar_receita_prevista) — só falta
+                # lançar o sinal que já caiu na hora de reservar o horário.
+                pagamento = Pagamento.objects.filter(consulta=consulta, organizacao=org).first()
+                if pagamento:
+                    Recebimento.objects.create(
+                        organizacao=org, pagamento=pagamento, valor=valor_recebido,
+                        forma_pagamento=form.cleaned_data["forma_recebimento"],
+                        parcelas=form.cleaned_data.get("parcelas_cartao") or 1,
+                        data=timezone.localdate(),
+                    )
             lead.marcar_agendada(consulta=consulta, responsavel=request.user)
             messages.success(request, "Consulta agendada! A cadência foi interrompida.")
             return redirect("leads:detalhe", pk=lead.pk)

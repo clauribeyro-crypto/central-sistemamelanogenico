@@ -1,6 +1,7 @@
 from django import forms
 
 from agenda.models import TipoConsulta
+from financeiro.models import Pagamento
 from profissionais.models import Profissional
 
 from .models import Lead, MotivoPerda, Origem, RegistroMarketingDiario, RegistroSocialSelling
@@ -176,6 +177,24 @@ class AgendarConsultaForm(forms.Form):
     data = forms.DateField(widget=forms.DateInput(attrs={"type": "date"}))
     hora = forms.TimeField(widget=forms.TimeInput(attrs={"type": "time"}))
     duracao_minutos = forms.IntegerField(initial=30, min_value=5)
+    # Sinal/valor já pago na hora de reservar o horário (ex.: a paciente já
+    # pagou R$200 da consulta por fora) — mesmo campo que já existe no
+    # agendamento rápido pela Agenda (agenda.forms.ConsultaRapidaForm), só
+    # que esse formulário (o botão "Agendar" da ficha do lead) não tinha
+    # ainda, obrigando a lançar o recebimento depois, na tela da consulta.
+    valor_recebido_agora = forms.DecimalField(
+        label="Já recebeu algum valor agora? (sinal)", max_digits=10, decimal_places=2,
+        required=False, min_value=0,
+        help_text="Deixe em branco se ainda não recebeu nada — dá pra registrar depois, na própria tela da consulta.",
+    )
+    forma_recebimento = forms.ChoiceField(
+        label="Forma do valor já recebido",
+        choices=[("", "---------")] + list(Pagamento.FormaPagamento.choices), required=False,
+    )
+    parcelas_cartao = forms.TypedChoiceField(
+        label="Parcelas (se cartão de crédito)", choices=[(n, f"{n}x" if n > 1 else "À vista/1x") for n in range(1, 13)],
+        coerce=int, initial=1, required=False,
+    )
     observacoes = forms.CharField(required=False, widget=forms.Textarea(attrs={"rows": 2}))
 
     def __init__(self, *args, organizacao=None, **kwargs):
@@ -186,6 +205,12 @@ class AgendarConsultaForm(forms.Form):
         self.fields["tipo_consulta"].queryset = TipoConsulta.objects.filter(
             organizacao=organizacao, ativo=True
         )
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("valor_recebido_agora") and not cleaned.get("forma_recebimento"):
+            self.add_error("forma_recebimento", "Informe a forma do valor já recebido.")
+        return cleaned
 
 
 class EnviarWhatsAppForm(forms.Form):
