@@ -144,6 +144,8 @@
             {% if lead.status == "PERDIDA" %}
                 <p>Motivo da perda: <strong>{{ lead.perdido_motivo|default:"—" }}</strong></p>
                 {% if lead.perdido_detalhe %}<p>{{ lead.perdido_detalhe }}</p>{% endif %}
+                <p style="font-size:.85rem; color:var(--text-muted);">Se essa pessoa voltou a ter contato e quer agendar, pode agendar normalmente abaixo.</p>
+                <a class="btn" href="{% url 'leads:agendar' lead.pk %}">📅 Agendar consulta</a>
             {% else %}
                 <p>Consulta agendada. Veja os detalhes na <a href="{% url 'agenda:semana' %}">agenda</a>.</p>
             {% endif %}
