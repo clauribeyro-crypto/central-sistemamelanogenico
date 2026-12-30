@@ -47,23 +47,37 @@
                     <input type="hidden" name="acao" value="marcar_realizada">
                     <button class="btn" type="submit">Marcar como realizada</button>
                 </form>
-                <form method="post" onsubmit="return confirm('Marcar que {{ consulta.paciente|escapejs }} não compareceu? Não conta como consulta realizada, mas o pagamento já feito continua registrado.');">
+                <form method="post" class="acao-cancelamento" style="display:flex; gap:.4rem; align-items:center; flex-wrap:wrap;" onsubmit="return confirm('Marcar que {{ consulta.paciente|escapejs }} não compareceu? Não conta como consulta realizada, mas o pagamento já feito continua registrado.');">
                     {% csrf_token %}
                     <input type="hidden" name="acao" value="marcar_nao_compareceu">
+                    <input type="text" name="motivo_cancelamento" placeholder="Motivo (opcional)" style="width:11rem;">
+                    <input type="number" name="valor_devolvido" step="0.01" min="0" placeholder="Devolveu R$?" style="width:7rem;">
                     <button class="btn btn-secondary" type="submit">Não compareceu</button>
                 </form>
                 <a class="btn btn-secondary" href="{% url 'agenda:remarcar_consulta' consulta.pk %}">Remarcar ›</a>
-                <form method="post" onsubmit="return confirm('Cancelar esta consulta? O lançamento financeiro pendente vinculado (se houver) também será cancelado.');">
+                <form method="post" class="acao-cancelamento" style="display:flex; gap:.4rem; align-items:center; flex-wrap:wrap;" onsubmit="return confirm('Cancelar esta consulta? O lançamento financeiro pendente vinculado (se houver) também será cancelado.');">
                     {% csrf_token %}
                     <input type="hidden" name="acao" value="cancelar_consulta">
+                    <input type="text" name="motivo_cancelamento" placeholder="Motivo (opcional)" style="width:11rem;">
+                    <input type="number" name="valor_devolvido" step="0.01" min="0" placeholder="Devolveu R$?" style="width:7rem;">
                     <button class="btn btn-secondary" type="submit">Cancelar consulta</button>
                 </form>
             {% elif consulta.status == "REALIZADA" %}
-                <form method="post" onsubmit="return confirm('Corrigir: {{ consulta.paciente|escapejs }} pagou mas não fez essa consulta de verdade (ou desistiu antes)? Isso tira da contagem de consultas realizadas, mas o pagamento já feito continua registrado.');">
+                <form method="post" class="acao-cancelamento" style="display:flex; gap:.4rem; align-items:center; flex-wrap:wrap;" onsubmit="return confirm('Corrigir: {{ consulta.paciente|escapejs }} pagou mas não fez essa consulta de verdade (ou desistiu antes)? Isso tira da contagem de consultas realizadas, mas o pagamento já feito continua registrado.');">
                     {% csrf_token %}
                     <input type="hidden" name="acao" value="corrigir_nao_compareceu">
+                    <input type="text" name="motivo_cancelamento" placeholder="Motivo (opcional)" style="width:11rem;">
+                    <input type="number" name="valor_devolvido" step="0.01" min="0" placeholder="Devolveu R$?" style="width:7rem;">
                     <button class="btn btn-secondary" type="submit">Corrigir: não compareceu</button>
                 </form>
+            {% endif %}
+            {% if consulta.motivo_cancelamento or consulta.valor_devolvido %}
+                <p style="width:100%; font-size:.85rem; color:var(--text-muted); margin:.25rem 0 0;">
+                    {% if consulta.motivo_cancelamento %}<strong>Motivo:</strong> {{ consulta.motivo_cancelamento }}{% endif %}
+                    {% if consulta.valor_devolvido %}
+                        {% if consulta.motivo_cancelamento %} · {% endif %}<strong>Valor devolvido:</strong> R$ {{ consulta.valor_devolvido|floatformat:2 }}
+                    {% endif %}
+                </p>
             {% endif %}
             <form method="post" onsubmit="return confirm('Excluir esta consulta{% if pagamento %} e o lançamento financeiro vinculado (R$ {{ pagamento.valor|floatformat:2 }}, {{ pagamento.get_status_display }}){% endif %}? Essa ação não pode ser desfeita.');">
                 {% csrf_token %}

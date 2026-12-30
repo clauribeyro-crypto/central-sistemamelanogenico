@@ -128,6 +128,14 @@ class Consulta(ModeloDaOrganizacao):
     )
     motivo = models.CharField("motivo da consulta", max_length=255, blank=True)
     observacoes = models.TextField(blank=True)
+    motivo_cancelamento = models.CharField(
+        "motivo do cancelamento/não comparecimento", max_length=255, blank=True,
+        help_text="Preenchido ao marcar como \"Não compareceu\" ou cancelar — fica registrado mesmo depois.",
+    )
+    valor_devolvido = models.DecimalField(
+        "valor devolvido à paciente", max_digits=10, decimal_places=2, blank=True, null=True,
+        help_text="Se algum valor já recebido teve que ser devolvido (ex.: desistência após sinal pago).",
+    )
     valor = models.DecimalField(
         "valor cobrado",
         max_digits=10,

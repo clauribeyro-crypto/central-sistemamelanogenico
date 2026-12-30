@@ -408,6 +408,8 @@ def detalhe_consulta(request, pk):
             # indicadores nem no checklist do programa, mas o valor já
             # recebido continua registrado (não mexe no pagamento).
             consulta.status = Consulta.Status.NAO_COMPARECEU
+            consulta.motivo_cancelamento = request.POST.get("motivo_cancelamento", "").strip()
+            consulta.valor_devolvido = request.POST.get("valor_devolvido") or None
             consulta.save()
             messages.success(request, "Consulta marcada como não compareceu.")
             return redirect("agenda:detalhe_consulta", pk=consulta.pk)
@@ -419,6 +421,8 @@ def detalhe_consulta(request, pk):
             # já recebido, e devolve o item do checklist do programa (se tiver
             # sido vinculado) pra pendente.
             consulta.status = Consulta.Status.NAO_COMPARECEU
+            consulta.motivo_cancelamento = request.POST.get("motivo_cancelamento", "").strip()
+            consulta.valor_devolvido = request.POST.get("valor_devolvido") or None
             consulta.save()
             _desvincular_consulta_prevista(consulta)
             messages.success(
@@ -429,6 +433,8 @@ def detalhe_consulta(request, pk):
 
         elif acao == "cancelar_consulta":
             consulta.status = Consulta.Status.CANCELADA
+            consulta.motivo_cancelamento = request.POST.get("motivo_cancelamento", "").strip()
+            consulta.valor_devolvido = request.POST.get("valor_devolvido") or None
             consulta.save()  # dispara a sincronização automática do Financeiro
             _desvincular_consulta_prevista(consulta)
             messages.success(
