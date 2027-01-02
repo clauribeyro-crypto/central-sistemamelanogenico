@@ -99,6 +99,42 @@ def _leads_agendados_no_mes(org, ano, mes, pessoa):
     return linhas
 
 
+def _descontos_pendentes_comissao(org, pessoa):
+    """
+    Agendamentos de `pessoa` (qualquer mês — a comissão às vezes já foi paga
+    antes de saber o desfecho da consulta) cuja consulta virou "Não
+    compareceu" depois e ainda não teve o desconto aplicado numa folha de
+    pagamento (Consulta.comissao_descontada). Assim que a administradora
+    marcar "já descontei", some dessa lista pra sempre — não é recalculado
+    por mês, é um desconto único por consulta.
+    """
+    historico = (
+        HistoricoLead.objects.filter(
+            lead__organizacao=org, tipo=HistoricoLead.Tipo.AGENDAMENTO, responsavel=pessoa,
+        )
+        .exclude(lead__origem__para_mentoria=True)
+        .select_related("lead").order_by("lead_id", "data_hora")
+    )
+    vistos = set()
+    linhas = []
+    for h in historico:
+        if h.lead_id in vistos:
+            continue
+        vistos.add(h.lead_id)
+        consulta_nao_compareceu = (
+            h.lead.consultas.filter(
+                tipo_consulta__conta_para_fechamento=True,
+                status=Consulta.Status.NAO_COMPARECEU,
+                comissao_descontada=False,
+            )
+            .exclude(reagendamentos__isnull=False)
+            .order_by("-data_hora").first()
+        )
+        if consulta_nao_compareceu:
+            linhas.append({"historico": h, "lead": h.lead, "consulta": consulta_nao_compareceu})
+    return linhas
+
+
 def _linha_da_fila(lead, hoje):
     pausa = lead.pausa_ativa
     if pausa and pausa.data_retomada_prevista <= hoje:

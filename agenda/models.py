@@ -136,6 +136,14 @@ class Consulta(ModeloDaOrganizacao):
         "valor devolvido à paciente", max_digits=10, decimal_places=2, blank=True, null=True,
         help_text="Se algum valor já recebido teve que ser devolvido (ex.: desistência após sinal pago).",
     )
+    comissao_descontada = models.BooleanField(
+        "desconto da comissão já aplicado", default=False,
+        help_text=(
+            "Marca que o desconto da comissão de agendamento (por causa do não comparecimento) já foi "
+            "aplicado numa folha de pagamento. Existe porque a comissão às vezes é paga antes de saber se a "
+            "paciente vai comparecer — evita que o mesmo desconto apareça pra sempre na conferência."
+        ),
+    )
     valor = models.DecimalField(
         "valor cobrado",
         max_digits=10,

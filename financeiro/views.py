@@ -576,9 +576,20 @@ def relatorio_fechamentos(request):
         # agendamento de consulta de diagnóstico, pro mês/ano filtrado acima
         # (diferente do card equivalente na home, que é sempre do mês atual
         # e por isso não serve pra conferir um mês já fechado).
-        from core.views import _leads_agendados_no_mes
+        from core.views import _descontos_pendentes_comissao, _leads_agendados_no_mes
+
+        if request.method == "POST" and request.POST.get("acao") == "marcar_desconto_aplicado":
+            consulta_desconto = get_object_or_404(
+                Consulta, pk=request.POST.get("consulta_id"), organizacao=org,
+                status=Consulta.Status.NAO_COMPARECEU,
+            )
+            consulta_desconto.comissao_descontada = True
+            consulta_desconto.save(update_fields=["comissao_descontada"])
+            messages.success(request, "Desconto marcado como aplicado.")
+            return redirect(f"{reverse('financeiro:relatorio_fechamentos')}?ano={ano}&mes={mes}")
 
         detalhe_agendamentos_por_pessoa = []
+        descontos_pendentes_por_pessoa = []
         for pessoa in Usuario.objects.filter(
             organizacao=org, papel=Usuario.Papel.COMERCIAL, is_active=True
         ).order_by("first_name", "username"):
@@ -597,7 +608,19 @@ def relatorio_fechamentos(request):
                     "total_sem_pagamento": len(linhas_pessoa) - total_pagos,
                     "comissao_total": total_pagos * pessoa.comissao_por_agendamento,
                 })
+            # Independente do mês filtrado acima — um agendamento de um mês
+            # já pago pode só revelar o não comparecimento bem depois, e
+            # essa lista tem que continuar aparecendo até alguém marcar que
+            # já descontou, não importa qual mês está sendo visto na tela.
+            descontos = _descontos_pendentes_comissao(org, pessoa)
+            if descontos:
+                descontos_pendentes_por_pessoa.append({
+                    "pessoa": pessoa,
+                    "descontos": descontos,
+                    "valor_total": len(descontos) * pessoa.comissao_por_agendamento,
+                })
         contexto["detalhe_agendamentos_por_pessoa"] = detalhe_agendamentos_por_pessoa
+        contexto["descontos_pendentes_por_pessoa"] = descontos_pendentes_por_pessoa
 
     return render(request, "financeiro/relatorio_fechamentos.html", contexto)
 

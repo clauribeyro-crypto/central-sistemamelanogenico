@@ -175,6 +175,46 @@
         </div>
     {% endif %}
 
+    {% if descontos_pendentes_por_pessoa %}
+        <div class="card no-print" style="border:2px solid #f59e0b;">
+            <h2 style="margin-top:0;">⚠️ Descontos de comissão pendentes</h2>
+            <p style="font-size:.85rem; color:var(--text-muted);">
+                Agendamentos que já podem ter sido pagos na comissão de um mês anterior (antes de saber o
+                desfecho da consulta) e que depois viraram "Não compareceu" — não importa o mês, aparecem aqui
+                até alguém marcar que o desconto já foi aplicado na folha de pagamento.
+            </p>
+            {% for grupo in descontos_pendentes_por_pessoa %}
+                <details style="margin-top:.5rem;" open>
+                    <summary style="cursor:pointer; font-size:.9rem;">
+                        {{ grupo.pessoa }} — {{ grupo.descontos|length }} a descontar × R$ {{ grupo.pessoa.comissao_por_agendamento|floatformat:2 }} = <strong>R$ {{ grupo.valor_total|floatformat:2 }}</strong>
+                    </summary>
+                    <table style="margin-top:.5rem;">
+                        <thead>
+                            <tr><th>Agendado em</th><th>Lead</th><th>Motivo</th><th class="no-print"></th></tr>
+                        </thead>
+                        <tbody>
+                            {% for d in grupo.descontos %}
+                                <tr>
+                                    <td>{{ d.historico.data_hora|date:"d/m/Y" }}</td>
+                                    <td><a href="{% url 'leads:detalhe' d.lead.pk %}">{{ d.lead.nome }}</a></td>
+                                    <td>{{ d.consulta.motivo_cancelamento|default:"—" }}</td>
+                                    <td class="no-print">
+                                        <form method="post" onsubmit="return confirm('Marcar que o desconto de R$ {{ grupo.pessoa.comissao_por_agendamento|floatformat:2 }} ({{ d.lead.nome|escapejs }}) já foi aplicado na folha da {{ grupo.pessoa|escapejs }}?');">
+                                            {% csrf_token %}
+                                            <input type="hidden" name="acao" value="marcar_desconto_aplicado">
+                                            <input type="hidden" name="consulta_id" value="{{ d.consulta.pk }}">
+                                            <button class="btn btn-secondary" type="submit" style="font-size:.78rem; padding:.3rem .6rem;">Já descontei</button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </details>
+            {% endfor %}
+        </div>
+    {% endif %}
+
     <div class="card">
         <h2>Consultas cobradas no mês ({{ qtd_consultas }})</h2>
         {% if consultas %}
